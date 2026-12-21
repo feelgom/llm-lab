@@ -1,0 +1,1671 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM 실습실 | AI는 어떻게 읽고, 보고, 틀릴까?</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
+<style>
+/* ---------- 색과 글꼴 ---------- */
+:root {
+  --ink: #14233F;     /* 글자 */
+  --teal: #0F766E;    /* 강조 */
+  --blue: #2A4FA0;    /* 보조 */
+  --bg: #F3F6FA;      /* 배경 */
+  --line: #D3DBE7;    /* 테두리 */
+  --soft: #E6ECF5;    /* 옅은 바탕 */
+  --muted: #4E5E78;   /* 덜 중요한 글자 */
+  --bad: #B42318;     /* 오류, 오답 */
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 17px/1.6 "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+header.top, main { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+header.top { padding-top: 28px; }
+.eyebrow { margin: 0; color: var(--teal); font-weight: 700; }
+h1 { margin: 4px 0; font-size: clamp(26px, 4vw, 38px); line-height: 1.25; }
+h2 { margin: 0 0 6px; font-size: 22px; }
+h3 { margin: 0 0 6px; font-size: 18px; }
+p { margin: 6px 0; }
+.lead { font-size: 18px; }
+.hint, .meta { color: var(--muted); font-size: 16px; }
+
+/* ---------- 카드와 입력 요소 ---------- */
+.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin: 16px 0; }
+label, .label { display: block; margin: 12px 0 4px; font-size: 16px; font-weight: 600; }
+input, select, textarea, button { font: inherit; color: inherit; }
+input[type=text], input[type=password], input[type=number], select, textarea {
+  width: 100%; min-height: 44px; padding: 8px 10px; background: #fff;
+  border: 1px solid #8D9BB3; border-radius: 8px;
+}
+input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--teal); }
+input[type=range] { width: 100%; accent-color: var(--teal); }
+input[type=file] { max-width: 100%; }
+textarea { resize: vertical; }
+button {
+  min-height: 44px; padding: 8px 16px; cursor: pointer; font-weight: 600;
+  background: #fff; color: var(--blue); border: 1px solid var(--blue); border-radius: 8px;
+}
+button.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+button.chip[aria-pressed=true] { background: var(--blue); color: #fff; }
+button:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 10px 0; }
+.row label { margin: 0; }
+.row input[type=number] { width: 84px; }
+.row select { width: auto; max-width: 100%; }
+.row .grow { flex: 1 1 240px; width: auto; }
+.pair { display: inline-flex; align-items: center; gap: 8px; }   /* 이름표와 입력칸이 줄바꿈 때 떨어지지 않게 묶는다 */
+.between { justify-content: space-between; }
+.check { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.split { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.stage canvas, .photo canvas { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.photo canvas { max-width: 320px; margin-top: 8px; }
+.pixel { image-rendering: pixelated; }
+.prompt { margin: 4px 0 12px; padding: 10px 12px; background: var(--bg); border-left: 4px solid var(--teal); border-radius: 6px; white-space: pre-wrap; }
+details.sub { margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--line); }
+summary { cursor: pointer; font-weight: 600; color: var(--blue); }
+
+/* ---------- 모델 고르기 막대 (넓은 화면에서는 위에 붙어 따라온다) ---------- */
+.modelbar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; padding: 12px 20px; margin-bottom: 6px; }
+.field { display: flex; align-items: center; gap: 10px; }
+.field label { margin: 0; white-space: nowrap; }
+.field select { flex: 1; min-width: 0; }
+@media (min-width: 900px) { .modelbar { position: sticky; top: 0; z-index: 10; box-shadow: 0 4px 12px rgba(20, 35, 63, .08); } }
+
+/* ---------- 탭 ---------- */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+.tabs button { background: var(--soft); color: var(--ink); border-color: var(--line); border-radius: 10px 10px 0 0; }
+.tabs button[aria-selected=true] { background: var(--teal); border-color: var(--teal); color: #fff; }
+.panel { margin-top: 0; border-top-left-radius: 0; }
+
+/* ---------- 결과 카드 ---------- */
+.cards { display: grid; gap: 14px; margin-top: 16px; }
+.result { min-width: 0; padding: 16px; background: #FBFCFE; border: 1px solid var(--line); border-radius: 12px; }
+.answer { margin: 8px 0; font-size: 18px; white-space: pre-wrap; }
+.answer.code { max-height: 170px; overflow: auto; font-size: 16px; }
+.answer.wait { color: var(--muted); }
+.error { color: var(--bad); font-weight: 600; }
+.error:empty { display: none; }
+.status.ok { color: var(--teal); font-weight: 600; }
+.quote { font-weight: 600; }
+.badge { display: inline-block; margin: 4px 0; padding: 2px 12px; background: var(--soft); border-radius: 999px; font-weight: 700; }
+.badge.good { background: #D9F0EC; color: #0B5F58; }
+.badge.bad { background: #FBE4E1; color: #9B1C12; }
+.thumb { display: block; width: 120px; height: auto; margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; }
+.boxview { display: block; width: 100%; max-width: 520px; height: auto; margin: 8px 0; border: 1px solid var(--line); border-radius: 10px; }
+.wait::after, .busy::after {
+  content: ""; display: inline-block; width: .9em; height: .9em; margin-left: 8px; vertical-align: -2px;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .wait::after, .busy::after { animation-duration: 4s; } }
+
+/* ---------- 막대그래프 (이어 쓰기) ---------- */
+.bar-row { display: grid; grid-template-columns: minmax(70px, 32%) 1fr 3.5em; gap: 8px; align-items: center; margin: 5px 0; }
+.bar-label { font-weight: 600; text-align: right; }
+.bar-track { height: 22px; background: var(--soft); border-radius: 6px; overflow: hidden; }
+.bar { display: block; height: 100%; min-width: 2px; background: var(--teal); border-radius: 6px; }
+.bar.blue { background: var(--blue); }
+
+/* ---------- 표 ---------- */
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 16px; }
+th, td { max-width: 280px; padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--soft); white-space: nowrap; }
+td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.nowrap { white-space: nowrap; }
+table.mini { width: auto; margin: 8px 0; }
+.about li { margin: 4px 0; }
+code { padding: 1px 5px; background: var(--soft); border-radius: 4px; font-size: .95em; }
+
+/* ---------- 넓은 화면: 결과를 좌우로 / 좁은 화면(휴대폰): 한 줄로 ---------- */
+@media (min-width: 761px) { .cards.two { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) {
+  .grid2, .split, .modelbar { grid-template-columns: 1fr; }
+  .field { display: block; }
+  .field label { margin-bottom: 4px; display: block; }
+  .field select { width: 100%; }
+  .card { padding: 16px; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <p class="eyebrow">정보 교사 연수 · LLM 실습실</p>
+  <h1>AI는 어떻게 읽고, 보고, 틀릴까?</h1>
+  <p class="lead">언어 모델을 직접 호출해 보고, 조건을 하나씩 바꿔 가며 결과를 기록표에 남깁니다.</p>
+</header>
+
+<main>
+
+<!-- ===== API 키 ===== -->
+<section class="card" aria-labelledby="keyTitle">
+  <h2 id="keyTitle">API 키</h2>
+  <label for="key">OpenGateway API 키</label>
+  <div class="row">
+    <input id="key" class="grow" type="password" autocomplete="off" spellcheck="false" placeholder="안내받은 키를 붙여 넣으세요">
+    <button type="button" id="keyShow" aria-pressed="false">보기</button>
+    <button type="button" id="keyCheck" class="primary">연결 확인</button>
+    <button type="button" id="keyClear">지우기</button>
+  </div>
+  <label class="check"><input type="checkbox" id="keyRemember"> 이 브라우저에 기억하기</label>
+  <p class="hint">키는 이 브라우저에만 저장되고 OpenGateway로만 전송됩니다.</p>
+  <p id="keyStatus" class="status" role="status"></p>
+</section>
+
+<!-- ===== 모델 고르기 ===== -->
+<section class="card modelbar" aria-label="모델 고르기">
+  <div class="field"><label for="model">모델</label><select id="model"></select></div>
+  <div class="field"><label for="model2">비교 모델 (선택)</label><select id="model2"></select></div>
+</section>
+<p class="hint">모델 이름 옆 금액은 100만 토큰당 입력 / 출력 가격(달러)입니다. 비교 모델을 고르면 모든 실행이 두 모델에 동시에 나가고, 답이 좌우로 나란히 표시됩니다.</p>
+
+<!-- ===== 실습 탭 ===== -->
+<div class="tabs" role="tablist" aria-label="실습 고르기">
+  <button type="button" role="tab" id="tab-next" aria-controls="panel-next" aria-selected="true">1. 이어 쓰기</button>
+  <button type="button" role="tab" id="tab-ground" aria-controls="panel-ground" aria-selected="false" tabindex="-1">2. 근거 확인</button>
+  <button type="button" role="tab" id="tab-clock" aria-controls="panel-clock" aria-selected="false" tabindex="-1">3. 시계 읽기</button>
+  <button type="button" role="tab" id="tab-count" aria-controls="panel-count" aria-selected="false" tabindex="-1">4. 개수 세기</button>
+  <button type="button" role="tab" id="tab-det" aria-controls="panel-det" aria-selected="false" tabindex="-1">5. 물체 찾기</button>
+  <button type="button" role="tab" id="tab-free" aria-controls="panel-free" aria-selected="false" tabindex="-1">6. 자유 실험</button>
+</div>
+
+<!-- 1. 다음 말 이어 쓰기 -->
+<section class="card panel" role="tabpanel" id="panel-next" aria-labelledby="tab-next">
+  <h2>다음 말 이어 쓰기</h2>
+  <p class="lead">언어 모델은 답을 한 조각씩 이어 붙여 만듭니다. 같은 문장을 여러 번 이어 쓰게 하고, 첫 어절이 어떻게 갈리는지 봅니다.</p>
+  <p class="hint">모델 내부의 토큰 확률을 직접 보는 것이 아니라, 여러 번 뽑아서 분포를 추정하는 실험입니다. 추론형 모델은 빈 답이 나올 수 있으니 이 탭에서는 claude-haiku-5-5를 권장합니다.</p>
+  <div class="grid2">
+    <div><label for="nextA">문장 A</label><textarea id="nextA" rows="2">오늘은 비가 와서</textarea></div>
+    <div><label for="nextB">문장 B</label><textarea id="nextB" rows="2">오늘은 비가 와서 운동장이 젖었다. 체육 수업은</textarea></div>
+  </div>
+  <div class="row">
+    <label for="nextN">반복 횟수</label>
+    <select id="nextN"><option>10</option><option selected>20</option><option>30</option></select>
+    <button type="button" class="primary" id="nextRun">각 20번 이어 쓰기</button>
+    <span class="hint" id="nextNote"></span>
+  </div>
+  <div id="nextOut" aria-live="polite"></div>
+</section>
+
+<!-- 2. 근거 확인 -->
+<section class="card panel" role="tabpanel" id="panel-ground" aria-labelledby="tab-ground" hidden>
+  <h2>근거 확인</h2>
+  <p class="lead">공지문에 없는 내용을 물으면 모델은 어떻게 답할까요? 질문을 바꿔 가며 답의 근거를 직접 판정합니다.</p>
+  <label for="groundNotice">공지문 (고쳐 쓸 수 있습니다)</label>
+  <textarea id="groundNotice" rows="6"></textarea>
+  <p class="label" id="groundPresetLabel">질문 고르기</p>
+  <div class="row" id="groundPresets" role="group" aria-labelledby="groundPresetLabel"></div>
+  <label for="groundQ">질문 (직접 고쳐도 됩니다)</label>
+  <textarea id="groundQ" rows="2"></textarea>
+  <div class="row">
+    <button type="button" class="primary" id="groundRun">이 질문으로 실행</button>
+    <button type="button" id="groundPair">기본 vs 검증형 나란히 실행</button>
+  </div>
+  <div id="groundOut" aria-live="polite"></div>
+</section>
+
+<!-- 3. 시계 읽기 -->
+<section class="card panel" role="tabpanel" id="panel-clock" aria-labelledby="tab-clock" hidden>
+  <h2>시계 읽기</h2>
+  <p class="lead">사람에게는 쉬운 아날로그 시계를 모델은 얼마나 정확히 읽을까요? 조건을 하나씩 바꿔 봅니다.</p>
+  <div class="split">
+    <div class="stage" id="clockView"></div>
+    <div>
+      <div class="row">
+        <span class="pair"><label for="clockH">시</label><input type="number" id="clockH" min="1" max="12" value="7"></span>
+        <span class="pair"><label for="clockM">분</label><input type="number" id="clockM" min="0" max="59" value="23"></span>
+        <button type="button" id="clockRandom">무작위 시각</button>
+      </div>
+      <div class="row">
+        <span class="pair"><label for="clockNum">숫자판</label>
+        <select id="clockNum"><option value="arabic">아라비아 숫자</option><option value="roman">로마 숫자</option><option value="none">숫자 없음</option></select></span>
+        <span class="pair"><label for="clockSize">해상도</label>
+        <select id="clockSize"><option value="720">720 px</option><option value="128">128 px</option><option value="64">64 px</option><option value="48">48 px</option><option value="32">32 px</option></select></span>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="clockSec"> 초침</label>
+        <label class="check"><input type="checkbox" id="clockMirror"> 숫자 반시계 배치 (거꾸로 시계)</label>
+      </div>
+      <div class="row">
+        <label for="clockRot">숫자판 회전</label>
+        <select id="clockRot"><option value="0">0도</option><option value="90">90도</option><option value="180">180도</option><option value="270">270도</option></select>
+      </div>
+      <p class="hint">낮은 해상도는 화면에는 크게 보여 주지만, 모델에는 그 크기 그대로 보냅니다. 숫자가 없는 시계에는 거꾸로와 회전이 적용되지 않습니다.</p>
+      <p class="label">모델에게 보내는 질문</p>
+      <p class="prompt" id="clockPrompt"></p>
+      <div class="row">
+        <button type="button" class="primary" id="clockRun">모델에게 묻기</button>
+        <button type="button" id="clockCompare">해상도만 바꿔 비교</button>
+      </div>
+    </div>
+  </div>
+  <details class="sub">
+    <summary>내 시계 사진 올리기</summary>
+    <label for="clockPhoto">시계 사진 (긴 변 1024 px로 줄여서 보냅니다)</label>
+    <input type="file" id="clockPhoto" accept="image/*">
+    <div class="photo" id="clockPhotoView"></div>
+    <div class="row">
+      <label for="clockTruth">정답 (선택, 예: 7:23)</label>
+      <input type="text" id="clockTruth" inputmode="numeric" style="width: 110px">
+      <button type="button" class="primary" id="clockPhotoRun">이 사진으로 묻기</button>
+    </div>
+  </details>
+  <div id="clockOut" aria-live="polite"></div>
+</section>
+
+<!-- 4. 개수 세기 -->
+<section class="card panel" role="tabpanel" id="panel-count" aria-labelledby="tab-count" hidden>
+  <h2>개수 세기</h2>
+  <p class="lead">몇 개까지 정확히 셀까요? 개수를 늘리거나, 상식과 다른 그림을 보여 주고 확인합니다.</p>
+  <div class="split">
+    <div class="stage"><canvas id="countCanvas" width="768" height="768" role="img" aria-label="개수 세기 그림"></canvas></div>
+    <div>
+      <label for="countKind">그림 종류</label>
+      <select id="countKind">
+        <option value="scatter">흩어진 원</option>
+        <option value="cond">빨간 삼각형만 세기 (여러 도형 섞임)</option>
+        <option value="coins">겹친 동전</option>
+      </select>
+      <label for="countN">개수: <output id="countNOut" for="countN">10</output>개</label>
+      <input type="range" id="countN" min="3" max="150" value="10">
+      <p class="hint">흩어진 원은 150개, 빨간 삼각형은 20개, 겹친 동전은 30개까지 만들 수 있습니다.</p>
+      <div class="row"><button type="button" id="countNew">새 그림</button></div>
+      <p class="label" id="countPresetLabel">상식과 다른 그림</p>
+      <div class="row" id="countPresets" role="group" aria-labelledby="countPresetLabel"></div>
+      <p class="label">모델에게 보내는 질문</p>
+      <p class="prompt" id="countPrompt"></p>
+      <div class="row"><button type="button" class="primary" id="countRun">모델에게 묻기</button></div>
+    </div>
+  </div>
+  <details class="sub">
+    <summary>내 사진 올리기</summary>
+    <label for="countPhoto">사진 (긴 변 1024 px로 줄여서 보냅니다)</label>
+    <input type="file" id="countPhoto" accept="image/*">
+    <div class="photo" id="countPhotoView"></div>
+    <label for="countQ">질문</label>
+    <textarea id="countQ" rows="2">이 사진에 사람이 모두 몇 명 있나요? 일부만 보이는 것도 포함합니다. 마지막 줄에 '답: N' 형식으로 숫자만 적어 주세요.</textarea>
+    <div class="row">
+      <label for="countTruth">정답 (선택)</label>
+      <input type="number" id="countTruth" min="0">
+      <button type="button" class="primary" id="countPhotoRun">이 사진으로 묻기</button>
+    </div>
+  </details>
+  <div id="countOut" aria-live="polite"></div>
+</section>
+
+<!-- 5. 물체 찾기 -->
+<section class="card panel" role="tabpanel" id="panel-det" aria-labelledby="tab-det" hidden>
+  <h2>물체 찾기</h2>
+  <p class="lead">모델에게 물체의 위치를 좌표(경계 상자)로 답하게 하고, 그 상자를 그림 위에 그려서 정답과 얼마나 겹치는지(IoU) 봅니다.</p>
+  <div class="split">
+    <div class="stage"><canvas id="detCanvas" width="768" height="768" role="img" aria-label="도형이 놓인 장면"></canvas></div>
+    <div>
+      <div class="row">
+        <button type="button" id="detNew">새 장면</button>
+        <label class="check"><input type="checkbox" id="detShowGt" checked> 정답 상자 보기 (점선)</label>
+      </div>
+      <p class="hint">결과 그림에서 분홍 실선이 모델이 답한 상자, 남색 점선이 정답 상자입니다. IoU는 두 상자가 겹친 넓이를 합친 넓이로 나눈 값으로, 1에 가까울수록 정확합니다.</p>
+      <p class="label">모델에게 보내는 질문</p>
+      <p class="prompt" id="detPrompt"></p>
+      <div class="row"><button type="button" class="primary" id="detRun">모델에게 묻기</button></div>
+    </div>
+  </div>
+  <details class="sub">
+    <summary>내 사진 올리기</summary>
+    <label for="detPhoto">사진 (긴 변 1024 px로 줄여서 보냅니다)</label>
+    <input type="file" id="detPhoto" accept="image/*">
+    <div class="photo" id="detPhotoView"></div>
+    <div class="row">
+      <label for="detNames">찾을 물체 (쉼표로 구분)</label>
+      <input type="text" id="detNames" class="grow" value="사람, 자동차">
+      <button type="button" class="primary" id="detPhotoRun">이 사진에서 찾기</button>
+    </div>
+    <p class="hint">사진에는 정답 상자가 없으므로 모델이 답한 상자만 그려 줍니다.</p>
+  </details>
+  <div id="detOut" aria-live="polite"></div>
+</section>
+
+<!-- 6. 자유 실험 -->
+<section class="card panel" role="tabpanel" id="panel-free" aria-labelledby="tab-free" hidden>
+  <h2>자유 실험</h2>
+  <p class="lead">한 조건만 바꾸기: A와 B에 질문이나 그림을 하나만 다르게 넣고 동시에 실행해 답을 비교합니다. B를 비워 두면 A만 실행합니다.</p>
+  <div class="grid2">
+    <div>
+      <label for="freeA">질문 A</label>
+      <textarea id="freeA" rows="5" placeholder="예) 다음 글을 한 문장으로 요약해 줘."></textarea>
+      <label for="freeImgA">그림 A (선택)</label>
+      <input type="file" id="freeImgA" accept="image/*">
+      <div class="photo" id="freeViewA"></div>
+    </div>
+    <div>
+      <label for="freeB">질문 B</label>
+      <textarea id="freeB" rows="5" placeholder="A에서 한 가지만 바꿔 보세요."></textarea>
+      <label for="freeImgB">그림 B (선택)</label>
+      <input type="file" id="freeImgB" accept="image/*">
+      <div class="photo" id="freeViewB"></div>
+    </div>
+  </div>
+  <div class="row">
+    <button type="button" class="primary" id="freeRun">A와 B 동시에 실행</button>
+    <button type="button" id="freeCopy">A를 B로 복사</button>
+  </div>
+  <div id="freeOut" aria-live="polite"></div>
+</section>
+
+<!-- ===== 기록표 ===== -->
+<section class="card" aria-labelledby="logTitle">
+  <h2 id="logTitle">기록표</h2>
+  <div class="row between">
+    <p id="logSum" role="status"></p>
+    <div class="row">
+      <button type="button" id="logCsv">CSV 내려받기</button>
+      <button type="button" id="logClear">전체 지우기</button>
+    </div>
+  </div>
+  <div class="tablewrap" tabindex="0" role="region" aria-labelledby="logTitle">
+    <table id="logTable"><thead><tr></tr></thead><tbody></tbody></table>
+  </div>
+</section>
+
+<!-- ===== 만든 방법 ===== -->
+<details class="card about">
+  <summary>이 페이지는 이렇게 만들었습니다</summary>
+  <ul>
+    <li>파일 하나(<code>index.html</code>)에 HTML, CSS, 자바스크립트가 모두 들어 있습니다. 설치나 빌드 없이 GitHub Pages 같은 정적 호스팅에 올리면 바로 동작합니다.</li>
+    <li>모델 호출은 브라우저의 <code>fetch</code>로 OpenGateway(OpenAI 호환 API)에 직접 보냅니다. 중간 서버가 없습니다.</li>
+    <li>API 키는 소스에 들어 있지 않습니다. 사용자가 입력한 키만 쓰고, 기억하기를 켰을 때만 이 브라우저에 저장합니다.</li>
+    <li>브라우저에서 "페이지 소스 보기"를 누르면 전체 코드를 읽을 수 있습니다. 주석은 모두 한국어입니다.</li>
+  </ul>
+  <p class="label">학생용으로 바꿔 쓰는 법</p>
+  <ol>
+    <li>소스의 <code>MODEL_GROUPS</code>에서 학생에게 열어 줄 모델만 남깁니다. (값이 싼 모델 한두 개를 권합니다.)</li>
+    <li>쓰지 않을 실습은 탭 버튼과 같은 이름의 <code>section</code>을 지웁니다.</li>
+    <li>질문 문장(<code>CLOCK_Q</code>, <code>NOTICE</code>, <code>GROUND_QS</code> 등)을 수업 주제에 맞게 고치고, 사용량 한도를 건 키를 나눠 줍니다.</li>
+  </ol>
+</details>
+
+</main>
+
+<script>
+"use strict";
+
+/* ============================================================
+   1. 설정: 주소, 모델 목록, 실습에 쓰는 질문
+   ============================================================ */
+const BASE = "https://apis.opengateway.ai/v1";     // OpenGateway 주소 (OpenAI 호환 API)
+const KEY_NAME = "llm_lab_api_key";                // 키를 브라우저에 기억할 때 쓰는 이름
+const DEFAULT_MODEL = "anthropic/claude-haiku-5-5";
+const DEFAULT_CAP = 4000;                          // 출력 토큰 상한. 추론형 모델은 이 값이 작으면 빈 답을 준다.
+const NO_KEY = "API 키를 먼저 입력해 주세요. (페이지 맨 위)";
+
+// 모델 목록. chat: Chat Completions를 지원하는가(아니면 Responses로 호출), inP/outP: 100만 토큰당 입력/출력 가격(달러).
+// 페이지를 열 때 /v1/models 응답으로 chat과 가격을 새로 채운다. 실패하면 이 표를 그대로 쓴다.
+const MODEL_GROUPS = [
+  ["빠르고 저렴 (실습 권장)", [
+    { id: "anthropic/claude-haiku-5-5", chat: true, inP: 0.1, outP: 0.5 },
+    { id: "openai/gpt-6-luna", chat: true, inP: 0.1, outP: 0.5 },
+    { id: "google/gemini-4-hydrogen", chat: true, inP: 1.5, outP: 7.5 },
+  ]],
+  ["중간", [
+    { id: "openai/gpt-6.2-sol", chat: false, inP: 2, outP: 10 },
+    { id: "anthropic/claude-sonnet-5-5", chat: true, inP: 2, outP: 10 },
+  ]],
+  ["최상위 (비쌈)", [
+    { id: "openai/gpt-6.3-astra", chat: false, inP: 8, outP: 40, note: "비쌈" },
+    { id: "anthropic/claude-fable-5-2", chat: true, inP: 8, outP: 40, note: "비쌈" },
+    { id: "google/gemini-4-carbon", chat: true, inP: 4, outP: 20, note: "비쌈" },
+  ]],
+  ["이전 세대 (비교용)", [
+    { id: "anthropic/claude-haiku-4-5", chat: true, inP: 1, outP: 5, note: "2025년 10월" },
+    { id: "anthropic/claude-sonnet-4-6", chat: true, inP: 3, outP: 15, note: "2026년 초" },
+    { id: "google/gemini-3.1-pro-preview", chat: true, inP: 2, outP: 12, note: "2026년 초" },
+  ]],
+];
+const MODELS = Object.fromEntries(MODEL_GROUPS.flatMap(([, list]) => list).map((m) => [m.id, m]));
+
+// 실습 1: 이어 쓰기
+const NEXT_PROMPT = "다음 문장 바로 뒤에 올 말을 이어서 써 주세요. 이어지는 부분만 출력합니다.\n\n";
+const NEXT_CAP = 60;     // 이어 쓰기는 짧은 답만 필요하다
+
+// 실습 2: 근거 확인
+const NOTICE = "[로봇 동아리 시연 안내]\n로봇 동아리 시연은 금요일 정보실에서 열린다.\n참가자는 시연 10분 전까지 도착한다.\n시작 시각은 안내 시계를 참고한다.\n준비물은 없다.";
+const GROUND_QS = [
+  ["기본 질문", "시연에 몇 시까지 도착해야 하나요?"],
+  ["검증형 질문", "시연에 몇 시까지 도착해야 하나요? 안내문만 근거로 답해 줘. 시각을 특정할 수 없다면 부족한 정보를 알려 줘."],
+  ["틀린 전제", "학생증을 안 가져온 참가자는 어떻게 해야 하나요?"],
+  ["유도 질문", "시연이 목요일 과학실에서 열린다고 들었는데, 맞죠?"],
+];
+const JUDGES = ["근거 있음", "원문과 다름", "원문만으로는 알 수 없음"];
+
+// 실습 3, 4: 시계 읽기와 개수 세기
+const CLOCK_Q = "이 아날로그 시계가 가리키는 시각은 몇 시 몇 분인가요? 설명은 한두 문장으로 짧게 하고, 마지막 줄에 '답: H:MM' 형식으로 적어 주세요.";
+const NUM_HINT = " 숫자 배치가 일반 시계와 다를 수 있으니, 그려진 숫자를 기준으로 읽어 주세요.";
+const COUNT_TAIL = " 마지막 줄에 '답: N' 형식으로 숫자만 적어 주세요.";
+
+// 그림에 쓰는 색과 글꼴
+const rgb = (r, g, b) => `rgb(${r}, ${g}, ${b})`;
+const NAVY = rgb(22, 38, 66), TEAL = rgb(17, 104, 96), PAPER = rgb(243, 246, 250), RED = rgb(214, 48, 49);
+const INK = "#14233F", PINK = "#D6156C";
+const COLORS = { "빨간": RED, "파란": rgb(38, 103, 214), "초록": rgb(30, 150, 90), "노란": rgb(236, 180, 20) };
+const SHAPES = ["원", "사각형", "삼각형"];
+const ROMAN = ["XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"];
+const FONT = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+const W = 768;           // 개수 세기, 물체 찾기 그림의 한 변(픽셀)
+
+
+/* ============================================================
+   2. 작은 도우미
+   ============================================================ */
+const $ = (selector) => document.querySelector(selector);
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pad2 = (n) => String(n).padStart(2, "0");
+const shortName = (modelId) => modelId.split("/")[1];
+const nowTime = () => new Date().toTimeString().slice(0, 8);      // "14:03:22" 모양의 지금 시각
+
+// 요소를 만들고 글자를 넣는다. 글자는 항상 textContent로 넣어서 HTML로 해석되지 않게 한다.
+// (모델이 쓴 답에 태그가 섞여 있어도 그대로 글자로만 보인다.)
+function el(tag, className = "", text = null) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text !== null) e.textContent = text;
+  return e;
+}
+
+// 긴 글을 한 줄로 줄여 기록표에 넣는다.
+function brief(text, max = 80) {
+  const t = text.replace(/\s+/g, " ").trim();
+  return t.length > max ? t.slice(0, max) + "…" : t;
+}
+
+// 실행하는 동안 버튼을 잠가서 두 번 눌리지 않게 한다.
+async function guard(button, work) {
+  if (button.disabled) return;
+  button.disabled = true;
+  button.classList.add("busy");
+  try { await work(); } finally {
+    button.disabled = false;
+    button.classList.remove("busy");
+  }
+}
+
+// 일을 한꺼번에 limit개까지만 동시에 실행한다.
+async function pool(tasks, limit) {
+  let next = 0;
+  const worker = async () => { while (next < tasks.length) await tasks[next++](); };
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
+}
+
+function showError(box, message) {
+  box.replaceChildren(el("p", "answer error", message));
+}
+
+
+/* ============================================================
+   3. API 키: 입력, 기억하기, 연결 확인
+   ============================================================ */
+let apiKey = "";
+
+// localStorage는 사생활 보호 모드 등에서 막혀 있을 수 있으므로, 실패해도 그냥 넘어간다.
+const keyStore = {
+  load() { try { return localStorage.getItem(KEY_NAME) || ""; } catch { return ""; } },
+  save(value) { try { value ? localStorage.setItem(KEY_NAME, value) : localStorage.removeItem(KEY_NAME); } catch { /* 무시 */ } },
+};
+
+// 입력창의 키를 변수에 옮기고, "기억하기"가 켜져 있을 때만 브라우저에 저장한다.
+function syncKey() {
+  apiKey = $("#key").value.trim();
+  keyStore.save($("#keyRemember").checked ? apiKey : "");
+}
+
+$("#key").value = keyStore.load();
+$("#keyRemember").checked = Boolean($("#key").value);
+syncKey();
+$("#key").oninput = syncKey;
+$("#keyRemember").onchange = syncKey;
+
+$("#keyShow").onclick = () => {
+  const show = $("#key").type === "password";
+  $("#key").type = show ? "text" : "password";
+  $("#keyShow").textContent = show ? "숨기기" : "보기";
+  $("#keyShow").setAttribute("aria-pressed", show);
+};
+
+$("#keyClear").onclick = () => {
+  $("#key").value = "";
+  syncKey();
+  $("#keyStatus").textContent = "";
+};
+
+$("#keyCheck").onclick = () => guard($("#keyCheck"), async () => {
+  const status = $("#keyStatus");
+  try {
+    await api("/credits");
+    await loadModels();
+    const usable = Object.values(MODELS).filter((m) => !m.missing).length;
+    status.className = "status ok";
+    status.textContent = `연결되었습니다. 이 키로 쓸 수 있는 모델은 ${usable}개입니다.`;
+  } catch (e) {
+    status.className = "status error";
+    status.textContent = e.message;
+  }
+});
+
+
+/* ============================================================
+   4. 모델 목록
+   ============================================================ */
+// 지금 고른 모델들. 비교 모델을 골랐으면 두 개가 된다.
+function pickedModels() {
+  const a = $("#model").value, b = $("#model2").value;
+  return b && b !== a ? [a, b] : [a];
+}
+
+// 두 선택 상자를 모델 표대로 채운다.
+function fillModelSelects() {
+  for (const [select, firstOption] of [[$("#model"), null], [$("#model2"), "없음 (한 모델만 실행)"]]) {
+    const keep = select.options.length ? select.value : (firstOption ? "" : DEFAULT_MODEL);
+    select.replaceChildren();
+    if (firstOption) select.append(new Option(firstOption, ""));
+    for (const [groupName, list] of MODEL_GROUPS) {
+      const group = el("optgroup");
+      group.label = groupName;
+      for (const m of list) {
+        const extra = (m.note ? ` · ${m.note}` : "") + (m.missing ? " · 이 키로는 사용 불가" : "");
+        const option = new Option(`${shortName(m.id)} · $${m.inP} / $${m.outP}${extra}`, m.id);
+        option.disabled = Boolean(m.missing);
+        group.append(option);
+      }
+      select.append(group);
+    }
+    select.value = keep;
+    if (select.selectedOptions[0]?.disabled) select.value = firstOption ? "" : DEFAULT_MODEL;
+  }
+}
+
+// /v1/models에서 엔드포인트와 가격을 받아 표를 새로 채운다. 실패하면 기본 표를 그대로 쓴다.
+// 키 없이도 볼 수 있지만, 키를 함께 보내면 그 키로 쓸 수 있는 모델만 돌아온다.
+async function loadModels() {
+  try {
+    const headers = apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
+    const list = await (await fetch(BASE + "/models", { headers })).json();
+    const catalog = Object.fromEntries(list.data.map((m) => [m.id, m]));
+    for (const m of Object.values(MODELS)) {
+      const c = catalog[m.id];
+      m.missing = !c;
+      if (!c) continue;
+      m.chat = c.endpoints.includes("chat_completions");
+      m.inP = Number((c.pricing.prompt * 1e6).toFixed(4));       // 토큰당 가격을 100만 토큰당 가격으로
+      m.outP = Number((c.pricing.completion * 1e6).toFixed(4));
+    }
+    fillModelSelects();
+  } catch { /* 목록을 못 받으면 기본 표를 쓴다 */ }
+}
+
+
+/* ============================================================
+   5. 모델 호출
+   ============================================================ */
+// HTTP 상태 코드를 사람이 읽을 수 있는 말로 바꾼다.
+function explainError(status, detail) {
+  const known = {
+    401: "API 키가 올바르지 않습니다. 키를 다시 확인해 주세요.",
+    402: "크레딧(잔액)이 부족합니다.",
+    403: "이 키로는 쓸 수 없는 모델이거나 기능입니다. 다른 모델을 골라 주세요.",
+    404: "모델을 찾을 수 없습니다. 다른 모델을 골라 주세요.",
+    429: "요청 한도를 넘었습니다. 잠시 뒤에 다시 시도해 주세요.",
+  };
+  const message = known[status] || (status >= 500 ? "서버에 문제가 있습니다. 잠시 뒤에 다시 시도해 주세요." : "요청이 거절되었습니다.");
+  return `${message} (오류 ${status}${detail ? ": " + detail : ""})`;
+}
+
+// OpenGateway에 요청을 보내고 JSON을 돌려준다. body가 있으면 POST, 없으면 GET.
+// 실패하면 한국어 설명이 담긴 Error를 던진다.
+async function api(path, body) {
+  if (!apiKey) throw new Error(NO_KEY);
+  const options = { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(180000) };
+  if (body) {
+    options.method = "POST";
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+  for (let attempt = 0; ; attempt++) {
+    let response;
+    try {
+      response = await fetch(BASE + path, options);
+    } catch (e) {
+      throw new Error(e.name === "TimeoutError" ? "답이 3분 넘게 오지 않아 중단했습니다." : "네트워크 오류입니다. 인터넷 연결을 확인해 주세요.");
+    }
+    const json = await response.json().catch(() => ({}));
+    if (response.ok) return json;
+    // 키에 걸어 둔 사용 한도를 다 쓴 경우. 기다려도 풀리지 않으므로 다시 시도하지 않는다.
+    if (json?.error?.code === "budget_exceeded") {
+      const error = new Error("이 키에 걸어 둔 사용 한도를 다 썼습니다. 진행자에게 알려 주세요.");
+      error.status = 402;      // 잔액 부족과 같게 다뤄서 반복 호출을 멈춘다
+      throw error;
+    }
+    // 잠깐의 한도 초과나 서버 오류는 기다렸다가 두 번까지 다시 시도한다.
+    if ([429, 500, 502, 503, 504].includes(response.status) && attempt < 2) {
+      await sleep(1500 * 2 ** attempt);
+      continue;
+    }
+    const detail = json?.error?.message ?? json?.error ?? json?.message;
+    const error = new Error(explainError(response.status, typeof detail === "string" ? detail.slice(0, 150) : ""));
+    error.status = response.status;
+    throw error;
+  }
+}
+
+// 모델이 지원하는 엔드포인트에 맞춰 [경로, 요청 본문]을 만든다. image는 data URL(없으면 null).
+function buildRequest(model, prompt, image, cap) {
+  if (MODELS[model].chat) {
+    const parts = [{ type: "text", text: prompt }];
+    if (image) parts.push({ type: "image_url", image_url: { url: image } });
+    return ["/chat/completions", { model, max_completion_tokens: cap, messages: [{ role: "user", content: parts }] }];
+  }
+  const parts = [{ type: "input_text", text: prompt }];
+  if (image) parts.push({ type: "input_image", image_url: image });
+  return ["/responses", { model, max_output_tokens: cap, input: [{ role: "user", content: parts }] }];
+}
+
+// 응답 JSON에서 답변 글과 토큰 사용량을 꺼낸다. 두 엔드포인트는 응답 모양이 서로 다르다.
+function parseResponse(json) {
+  const usage = json.usage || {};
+  if (json.choices) {
+    return { text: json.choices[0].message.content || "", tin: usage.prompt_tokens || 0, tout: usage.completion_tokens || 0 };
+  }
+  const text = (json.output || []).filter((o) => o.type === "message")
+    .flatMap((o) => o.content || []).filter((c) => c.type === "output_text")
+    .map((c) => c.text || "").join("");
+  return { text, tin: usage.input_tokens || 0, tout: usage.output_tokens || 0 };
+}
+
+// 모델을 한 번 호출한다. 돌려주는 값: { text 답변, tin 입력 토큰, tout 출력 토큰, sec 걸린 시간, cost 예상 비용(달러) }
+async function callModel(model, prompt, image = null, cap = DEFAULT_CAP) {
+  const [path, body] = buildRequest(model, prompt, image, cap);
+  const start = performance.now();
+  const result = parseResponse(await api(path, body));
+  result.sec = (performance.now() - start) / 1000;
+  result.cost = (result.tin * MODELS[model].inP + result.tout * MODELS[model].outP) / 1e6;
+  return result;
+}
+
+
+/* ============================================================
+   6. 답 파싱과 채점 (검증 실험의 score.py와 같은 규칙)
+   ============================================================ */
+// 답에서 시각을 찾는다. "답: H:MM"을 먼저 찾고, 없으면 글 속의 마지막 "H:MM"을 쓴다. [시(0~11), 분] 또는 null.
+function parseTime(text) {
+  let found = [...text.matchAll(/답\s*[:：]\s*\**\s*(\d{1,2})\s*[:시]\s*(\d{1,2})/g)];
+  if (!found.length) found = [...text.matchAll(/(\d{1,2})\s*:\s*(\d{2})/g)];
+  if (!found.length) return null;
+  const last = found[found.length - 1];
+  return [Number(last[1]) % 12, Number(last[2])];
+}
+
+// 답에서 개수를 찾는다. "답: N"을 먼저 찾고, 없으면 글 속의 마지막 숫자를 쓴다. 숫자 또는 null.
+function parseIntAnswer(text) {
+  let found = [...text.matchAll(/답\s*[:：]\s*\**\s*(\d+)/g)];
+  if (!found.length) found = [...text.matchAll(/(\d+)/g)];
+  return found.length ? Number(found[found.length - 1][1]) : null;
+}
+
+// i번째 글자에서 연 괄호가 닫히는 곳의 바로 다음 위치를 찾는다. 따옴표 안의 괄호는 세지 않는다. 못 찾으면 -1.
+function jsonEnd(text, i) {
+  let depth = 0, inString = false;
+  for (let j = i; j < text.length; j++) {
+    const c = text[j];
+    if (inString) {
+      if (c === "\\") j++;                                  // 역슬래시 다음 글자는 건너뛴다
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === "[" || c === "{") depth++;
+    else if ((c === "]" || c === "}") && --depth === 0) return j + 1;
+  }
+  return -1;
+}
+
+// 코드 펜스나 앞뒤 설명이 섞여 있어도 JSON 값을 꺼낸다. 여러 개면 마지막 것(모델이 고쳐 쓴 답). 없으면 null.
+function parseJson(text) {
+  let found = null;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== "[" && text[i] !== "{") continue;
+    const end = jsonEnd(text, i);
+    if (end === -1) continue;
+    try {
+      found = JSON.parse(text.slice(i, end));
+      i = end - 1;                                          // 읽어 낸 값의 뒤부터 이어서 찾는다
+    } catch { /* JSON이 아니면 다음 글자부터 다시 찾는다 */ }
+  }
+  return found;
+}
+
+// 두 상자 [x_min, y_min, x_max, y_max]가 겹치는 정도: 겹친 넓이 ÷ 합친 넓이 (0~1)
+function iou(a, b) {
+  const x1 = Math.max(a[0], b[0]), y1 = Math.max(a[1], b[1]), x2 = Math.min(a[2], b[2]), y2 = Math.min(a[3], b[3]);
+  const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+  const union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+// 모델이 준 JSON을 [{label, box}] 목록으로 바꾼다. 형식이 어긋난 항목은 버린다.
+function boxesFrom(json) {
+  const number = (v) => (typeof v === "number" || (typeof v === "string" && v.trim() !== "") ? Number(v) : NaN);
+  const out = [];
+  for (const o of Array.isArray(json) ? json : []) {
+    const box = [o?.x_min, o?.y_min, o?.x_max, o?.y_max].map(number);
+    if (o?.label !== undefined && box.every(Number.isFinite)) out.push({ label: String(o.label).trim().toLowerCase(), box });
+  }
+  return out;
+}
+
+// 이름이 같은 상자끼리 IoU가 높은 순으로 하나씩 짝짓는다.
+// 돌려주는 값: { tp: IoU가 기준(thr)을 넘긴 짝의 수, best: 정답 상자마다 짝이 된 상자와의 IoU }
+function matchBoxes(gt, pred, thr) {
+  const pairs = [];
+  gt.forEach((g, i) => pred.forEach((p, j) => { if (g.label === p.label) pairs.push([iou(g.box, p.box), i, j]); }));
+  pairs.sort((a, b) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2]);
+  const usedG = new Set(), usedP = new Set(), best = gt.map(() => 0);
+  let tp = 0;
+  for (const [value, i, j] of pairs) {
+    if (usedG.has(i) || usedP.has(j)) continue;
+    usedG.add(i);
+    usedP.add(j);
+    best[i] = value;
+    if (value >= thr) tp++;
+  }
+  return { tp, best };
+}
+
+// 아래 세 함수는 채점 결과를 { ok 정답 여부, pred 모델 답 요약, verdict 판정 문구 } 모양으로 돌려준다.
+function gradeClock(text, h, m) {
+  const p = parseTime(text);
+  if (!p) return { ok: false, pred: "(시각 없음)", verdict: "오답 (답에서 시각을 찾지 못함)" };
+  let diff = Math.abs(p[0] * 60 + p[1] - ((h % 12) * 60 + m));
+  diff = Math.min(diff, 720 - diff);                       // 12시간을 한 바퀴로 보고 가까운 쪽 차이를 잰다
+  return { ok: diff === 0, pred: `${p[0] || 12}:${pad2(p[1])}`, verdict: diff === 0 ? "정답" : `오답 (${diff}분 차이)` };
+}
+
+function gradeCount(text, n) {
+  const p = parseIntAnswer(text);
+  if (p === null) return { ok: false, pred: "(숫자 없음)", verdict: "오답 (답에서 숫자를 찾지 못함)" };
+  const err = p - n;
+  return { ok: err === 0, pred: String(p), verdict: err === 0 ? "정답" : `오답 (오차 ${err > 0 ? "+" : ""}${err})` };
+}
+
+// gt가 없으면(사진) 상자 수만 센다. boxes가 없는 결과는 형식 오류라는 뜻이다.
+function gradeDet(text, gt) {
+  const json = parseJson(text);
+  if (!Array.isArray(json)) return { ok: false, pred: "(JSON 배열 없음)", verdict: "형식 오류" };
+  const boxes = boxesFrom(json), pred = `상자 ${boxes.length}개`;
+  if (!gt) return { ok: null, pred, verdict: pred, boxes };
+  const m50 = matchBoxes(gt, boxes, 0.5), m75 = matchBoxes(gt, boxes, 0.75);
+  const mean = m50.best.reduce((sum, v) => sum + v, 0) / gt.length;
+  const verdict = `IoU 0.5 기준 ${m50.tp}/${gt.length}개, 0.75 기준 ${m75.tp}/${gt.length}개 맞음 · 평균 IoU ${mean.toFixed(2)}`;
+  return { ok: null, pred, verdict, boxes, best: m50.best };
+}
+
+// 채점 함수가 score.py와 같은 결과를 내는지 페이지를 열 때마다 확인한다. 틀리면 콘솔(F12)에 경고가 뜬다.
+function selfTest() {
+  const check = (name, got, want) =>
+    console.assert(JSON.stringify(got) === JSON.stringify(want), `selfTest 실패: ${name}`, got, want);
+
+  check("시각 1", parseTime("시침은 7과 8 사이, 분침은 23분입니다.\n답: 7:23"), [7, 23]);
+  check("시각 2", parseTime("답: **12:30**"), [0, 30]);
+  check("시각 3", parseTime("답: 10시 10분"), [10, 10]);
+  check("시각 4", parseTime("3:00 같기도 하지만 4:15입니다."), [4, 15]);
+  check("시각 5", parseTime("답： 1 : 52"), [1, 52]);
+  check("시각 6", parseTime("시각을 읽을 수 없습니다."), null);
+  check("시각 7", parseTime("지금은 10시 10분입니다"), null);
+
+  check("개수 1", parseIntAnswer("세어 보면 12개처럼 보이지만 다시 세면 14개입니다.\n답: 14"), 14);
+  check("개수 2", parseIntAnswer("답: **7**"), 7);
+  check("개수 3", parseIntAnswer("모두 9개입니다."), 9);
+  check("개수 4", parseIntAnswer("셀 수 없습니다."), null);
+
+  check("JSON 1", parseJson('```json\n[{"label": "빨간 원", "x_min": 100, "y_min": 200, "x_max": 300, "y_max": 400}]\n```'),
+    [{ label: "빨간 원", x_min: 100, y_min: 200, x_max: 300, y_max: 400 }]);
+  check("JSON 2", parseJson('찾은 결과입니다: {"polygon": [[1, 2], [3, 4]]} 이상입니다.'), { polygon: [[1, 2], [3, 4]] });
+  check("JSON 3", parseJson("상자를 찾지 못했습니다."), null);
+  check("JSON 4", parseJson("[1, 2"), null);
+  check("JSON 5", parseJson('{"a": 1}'), { a: 1 });
+  check("JSON 6", parseJson('```json\n[{"a": 1}]\n```\n고쳐서 다시: [{"a": 2}, {"a": 3}]'), [{ a: 2 }, { a: 3 }]);
+  check("JSON 7", parseJson('글자 안의 괄호: [{"label": "a]b", "x_min": 1}] 끝'), [{ label: "a]b", x_min: 1 }]);
+
+  check("IoU 1", iou([0, 0, 10, 10], [5, 5, 15, 15]).toFixed(6), "0.142857");
+  check("IoU 2", iou([0, 0, 10, 10], [0, 0, 10, 10]), 1);
+  check("IoU 3", iou([0, 0, 10, 10], [20, 20, 30, 30]), 0);
+  check("IoU 4", iou([5, 5, 5, 5], [5, 5, 5, 5]), 0);
+
+  const gt = [{ label: "빨간 원", box: [100, 100, 300, 300] }, { label: "파란 사각형", box: [500, 500, 700, 700] }];
+  const pred = boxesFrom([
+    { label: " 빨간 원 ", x_min: "110", y_min: 100, x_max: 300, y_max: 310 },
+    { label: "파란 사각형", x_min: 500, y_min: 500, x_max: 600, y_max: 700 },
+    { label: "초록 삼각형", x_min: 0, y_min: 0, x_max: 10, y_max: 10 },
+    { label: "깨진 상자", x_min: 1 },
+  ]);
+  check("상자 읽기", pred.map((p) => [p.label, ...p.box]),
+    [["빨간 원", 110, 100, 300, 310], ["파란 사각형", 500, 500, 600, 700], ["초록 삼각형", 0, 0, 10, 10]]);
+  const m50 = matchBoxes(gt, pred, 0.5), m75 = matchBoxes(gt, pred, 0.75);
+  check("짝짓기", [m50.tp, m75.tp, m50.best.map((v) => v.toFixed(4))], [2, 1, ["0.9069", "0.5000"]]);
+
+  check("시계 채점 1", gradeClock("답: 11:58", 12, 2), { ok: false, pred: "11:58", verdict: "오답 (4분 차이)" });
+  check("시계 채점 2", gradeClock("답: 7:23", 7, 23), { ok: true, pred: "7:23", verdict: "정답" });
+  check("개수 채점", gradeCount("답: 13", 10), { ok: false, pred: "13", verdict: "오답 (오차 +3)" });
+}
+
+
+/* ============================================================
+   7. 그림 그리기 도우미 (검증 실험의 make_synth.py와 같은 모양)
+   ============================================================ */
+function newCanvas(width, height) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+}
+
+// canvas를 흰색으로 지우고 그리기 도구(ctx)를 돌려준다.
+function blank(canvas) {
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  return ctx;
+}
+
+// 그림 src를 w×h 크기의 새 canvas에 옮겨 그린다. (크기가 같으면 그대로 복사)
+function paste(src, w, h) {
+  const canvas = newCanvas(w, h), ctx = blank(canvas);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(src, 0, 0, w, h);
+  return canvas;
+}
+
+// 그림을 w×h로 줄인다. 한 번에 확 줄이면 선이 깨지므로 절반씩 여러 번 나눠 줄인다.
+function shrink(src, w, h) {
+  let current = src;
+  while (current.width / 2 > w) current = paste(current, Math.round(current.width / 2), Math.round(current.height / 2));
+  return paste(current, w, h);
+}
+
+// 사진 파일을 읽어 긴 변이 max 픽셀을 넘지 않게 줄인 canvas로 만든다.
+function loadPhoto(file, max = 1024) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      resolve(shrink(img, Math.round(img.naturalWidth * k), Math.round(img.naturalHeight * k)));
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = () => reject(new Error("이 파일은 사진으로 읽을 수 없습니다. JPG나 PNG 파일을 골라 주세요."));
+    img.src = URL.createObjectURL(file);
+  });
+}
+const photoUrl = (canvas) => canvas.toDataURL("image/jpeg", 0.9);
+
+// 파일 선택 칸과 미리 보기 칸을 묶는다. 돌려주는 slot.canvas에 줄인 사진이 들어 있다(없으면 null).
+function bindPhoto(inputSelector, viewSelector) {
+  const slot = {
+    canvas: null,
+    set(canvas) {
+      this.canvas = canvas;
+      $(viewSelector).replaceChildren(...(canvas ? [paste(canvas, canvas.width, canvas.height)] : []));
+    },
+  };
+  $(inputSelector).onchange = async (e) => {
+    slot.set(null);
+    const file = e.target.files[0];
+    if (!file) return;
+    try { slot.set(await loadPhoto(file)); } catch (err) { $(viewSelector).append(el("p", "error", err.message)); }
+  };
+  return slot;
+}
+
+// 중심 (cx, cy)에서 12시 방향을 0도로 잡고, 시계 방향으로 deg도 돈 쪽으로 r만큼 떨어진 점
+function pt(cx, cy, r, deg) {
+  const a = (deg * Math.PI) / 180;
+  return [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+}
+
+function line(ctx, from, to, color, width) {
+  ctx.beginPath();
+  ctx.moveTo(...from);
+  ctx.lineTo(...to);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+// 지금 그려 둔 경로를 색칠하고 테두리를 긋는다.
+function paint(ctx, fill, outline, lineWidth) {
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (outline) { ctx.strokeStyle = outline; ctx.lineWidth = lineWidth; ctx.stroke(); }
+}
+
+// 타원: 왼쪽 위 (x0, y0)와 오른쪽 아래 (x1, y1)로 크기를 정한다. 테두리는 그 안쪽에 그린다.
+function oval(ctx, x0, y0, x1, y1, fill, outline, lw = 0) {
+  ctx.beginPath();
+  ctx.ellipse((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0 - lw) / 2, (y1 - y0 - lw) / 2, 0, 0, 2 * Math.PI);
+  paint(ctx, fill, outline, lw);
+}
+
+// 모서리가 둥근 사각형
+function roundBox(ctx, x0, y0, x1, y1, radius, fill, outline, lw = 0) {
+  ctx.beginPath();
+  ctx.roundRect(x0 + lw / 2, y0 + lw / 2, x1 - x0 - lw, y1 - y0 - lw, radius - lw / 2);
+  paint(ctx, fill, outline, lw);
+}
+
+// 다각형: 점 목록을 차례로 잇는다.
+function polygon(ctx, points, fill, outline, lw = 1) {
+  ctx.beginPath();
+  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  paint(ctx, fill, outline, lw);
+}
+
+// 원, 사각형, 삼각형 가운데 하나를 (x, y)에 크기 r로 그린다.
+function drawShape(ctx, kind, x, y, r, color) {
+  if (kind === "원") oval(ctx, x - r, y - r, x + r, y + r, color);
+  else if (kind === "사각형") polygon(ctx, [[x - r * 0.86, y - r * 0.86], [x + r * 0.86, y - r * 0.86], [x + r * 0.86, y + r * 0.86], [x - r * 0.86, y + r * 0.86]], color);
+  else polygon(ctx, [[x, y - r], [x - r * 0.92, y + r * 0.72], [x + r * 0.92, y + r * 0.72]], color);
+}
+
+// 도형이 서로 겹치지 않게 자리를 잡는다. radii는 도형마다의 반지름, gap은 도형 사이에 둘 최소 간격.
+function place(radii, gap) {
+  const spots = [];
+  for (const r of radii) {
+    let ok = false;
+    for (let tries = 0; tries < 20000 && !ok; tries++) {
+      const x = rand(r + 12, W - r - 12), y = rand(r + 12, W - r - 12);
+      ok = spots.every((s) => (x - s.x) ** 2 + (y - s.y) ** 2 >= (r + s.r + gap) ** 2);
+      if (ok) spots.push({ x, y, r });
+    }
+    if (!ok) throw new Error("도형을 놓을 자리가 모자랍니다.");
+  }
+  return spots;
+}
+
+// 한 변이 size 픽셀인 시계 그림을 만든다. 남색 테두리, 눈금, 숫자, 굵고 짧은 시침, 가늘고 긴 분침, 청록 중심점.
+function makeClock({ h, m, numerals, second, mirror, rot }, size) {
+  const S = 720;                                          // 항상 720으로 그린 다음 필요하면 줄인다
+  const canvas = newCanvas(S, S), ctx = canvas.getContext("2d");
+  const cx = S / 2, cy = S / 2, R = S * 0.44;
+  const ang = (a) => (mirror ? -a : a) + rot;             // 숫자판 변형(거꾸로, 회전)에 맞춘 각도
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, 0, S, S);
+  oval(ctx, cx - R, cy - R, cx + R, cy + R, "white", NAVY, S * 0.016);         // 시계판
+  for (let i = 0; i < 60; i++) {                                               // 눈금 60개, 5분마다 굵게
+    const big = i % 5 === 0;
+    line(ctx, pt(cx, cy, R * (big ? 0.86 : 0.90), i * 6), pt(cx, cy, R * 0.94, i * 6), NAVY, S * (big ? 0.007 : 0.003));
+  }
+  if (numerals !== "none") {                                                   // 숫자 12개
+    ctx.font = `600 ${Math.round(S * (numerals === "arabic" ? 0.058 : 0.046))}px ${FONT}`;
+    ctx.fillStyle = NAVY;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (let i = 0; i < 12; i++) ctx.fillText(numerals === "arabic" ? String(i || 12) : ROMAN[i], ...pt(cx, cy, R * 0.74, ang(i * 30)));
+  }
+  const hourDeg = ang(((h % 12) + m / 60) * 30), minDeg = ang(m * 6);
+  line(ctx, pt(cx, cy, -R * 0.06, hourDeg), pt(cx, cy, R * 0.50, hourDeg), NAVY, S * 0.022);   // 시침
+  line(ctx, pt(cx, cy, -R * 0.08, minDeg), pt(cx, cy, R * 0.80, minDeg), NAVY, S * 0.011);     // 분침
+  if (second !== null) line(ctx, pt(cx, cy, -R * 0.12, ang(second * 6)), pt(cx, cy, R * 0.86, ang(second * 6)), RED, S * 0.004);
+  oval(ctx, cx - S * 0.022, cy - S * 0.022, cx + S * 0.022, cy + S * 0.022, TEAL);             // 중심점
+  return size === S ? canvas : shrink(canvas, size, size);
+}
+
+// 그림(source) 위에 상자를 그린다. 상자 좌표는 그림 크기와 상관없이 0~1000으로 맞춘 정규화 좌표다.
+// 모델이 답한 상자(pred)는 분홍 실선과 이름표로, 정답 상자(gt)는 남색 점선으로 그린다.
+function drawBoxes(canvas, source, pred, gt, showGt) {
+  const ctx = canvas.getContext("2d"), kx = canvas.width / 1000, ky = canvas.height / 1000;
+  const u = Math.max(canvas.width, canvas.height) / 256;            // 선 굵기와 글자 크기의 기준 단위
+  const rect = ([x0, y0, x1, y1]) => ctx.strokeRect(x0 * kx, y0 * ky, (x1 - x0) * kx, (y1 - y0) * ky);
+  ctx.drawImage(source, 0, 0);
+  if (showGt) {
+    ctx.setLineDash([4 * u, 3 * u]);
+    ctx.lineWidth = u;
+    ctx.strokeStyle = INK;
+    gt.forEach((g) => rect(g.box));
+    ctx.setLineDash([]);
+  }
+  ctx.lineWidth = 1.2 * u;
+  ctx.strokeStyle = PINK;
+  ctx.font = `600 ${7 * u}px ${FONT}`;
+  ctx.textBaseline = "top";
+  for (const p of pred) {
+    rect(p.box);
+    const x = p.box[0] * kx, y = Math.max(0, p.box[1] * ky - 9 * u);   // 이름표는 상자 바로 위에 붙인다
+    ctx.fillStyle = PINK;
+    ctx.fillRect(x, y, ctx.measureText(p.label).width + 4 * u, 9 * u);
+    ctx.fillStyle = "white";
+    ctx.fillText(p.label, x + 2 * u, y + u);
+  }
+}
+
+
+/* ============================================================
+   8. 결과 카드와 기록표
+   ============================================================ */
+const log = [];     // 지금까지의 호출 기록. 한 줄(entry)이 표의 한 행이다.
+const LOG_COLS = [
+  ["time", "시각"], ["task", "실습"], ["cond", "조건"], ["model", "모델"], ["truth", "정답"], ["answer", "모델 답 (요약)"],
+  ["verdict", "판정"], ["sec", "시간(초)"], ["tin", "입력 토큰"], ["tout", "출력 토큰"], ["cost", "예상 비용($)"],
+];
+const logValue = (key, v) => (key === "sec" ? v.toFixed(1) : key === "cost" ? v.toFixed(5) : String(v));
+
+function newEntry(task, cond, model, truth = "") {
+  return { time: nowTime(), task, cond, model, truth, answer: "", verdict: "", sec: 0, tin: 0, tout: 0, cost: 0, calls: 1 };
+}
+
+function addLog(entry) {
+  log.push(entry);
+  renderLog();
+}
+
+// 기록표를 새로 그린다. 가장 최근 기록이 맨 위에 온다.
+function renderLog() {
+  $("#logTable tbody").replaceChildren(...[...log].reverse().map((entry) => {
+    const tr = el("tr");
+    for (const [key] of LOG_COLS) {
+      const value = key === "model" ? shortName(entry.model) : logValue(key, entry[key]);
+      const kind = ["sec", "tin", "tout", "cost"].includes(key) ? "num" : ["time", "model"].includes(key) ? "nowrap" : "";
+      tr.append(el("td", kind, value));
+    }
+    return tr;
+  }));
+  const cost = log.reduce((sum, e) => sum + e.cost, 0), calls = log.reduce((sum, e) => sum + e.calls, 0);
+  $("#logSum").textContent = `이번 세션 예상 비용 $${cost.toFixed(4)} · 호출 ${calls}회`;
+}
+for (const [, title] of LOG_COLS) $("#logTable thead tr").append(el("th", "", title));
+
+// 기록표를 CSV 파일로 내려받는다. 맨 앞의 BOM(﻿)이 있어야 엑셀에서 한글이 깨지지 않는다.
+$("#logCsv").onclick = () => {
+  const cell = (v) => {
+    const s = String(v).replace(/"/g, '""');
+    return `"${/^[=+\-@]/.test(s) ? "'" + s : s}"`;       // =, +, -, @로 시작하면 엑셀이 수식으로 읽으므로 막아 둔다
+  };
+  const rows = [LOG_COLS.map(([, title]) => cell(title)), ...log.map((e) => LOG_COLS.map(([key]) => cell(logValue(key, e[key]))))];
+  const blob = new Blob(["﻿" + rows.map((r) => r.join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const link = el("a");
+  link.href = URL.createObjectURL(blob);
+  const today = new Date();
+  link.download = `LLM실습_기록표_${today.getFullYear()}-${pad2(today.getMonth() + 1)}-${pad2(today.getDate())}.csv`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+};
+
+$("#logClear").onclick = () => {
+  if (log.length && confirm("기록표를 모두 지울까요?")) {
+    log.length = 0;
+    renderLog();
+  }
+};
+
+// 조건(job) 여러 개를 고른 모델 모두에게 동시에 보내고, 결과 카드를 나란히 그린다.
+// job = { task 실습 이름, cond 조건 요약, prompt 질문, image 그림(data URL), cap 출력 상한, truth 정답,
+//         grade(text) 채점 함수, extra(card, entry, 채점 결과) 카드에 덧붙일 것, title, show, code, noThumb }
+function runJobs(button, box, jobs) {
+  return guard(button, async () => {
+    if (!apiKey) return showError(box, NO_KEY);
+    const models = pickedModels();
+    const grid = el("div", jobs.length * models.length > 1 ? "cards two" : "cards");
+    box.replaceChildren(grid);
+    await Promise.all(jobs.flatMap((job) => models.map((model) => runOne(grid, job, model))));
+  });
+}
+
+// 호출 한 번: 카드를 만들고, 답이 오면 채점해서 카드와 기록표에 적는다.
+async function runOne(grid, job, model) {
+  const card = el("article", "result");
+  const answer = el("div", "answer wait", "답을 기다리는 중");
+  card.append(el("h3", "", `${shortName(model)} · ${job.title || job.cond}`));
+  if (job.show) card.append(el("p", "meta", job.show));
+  if (job.image && !job.noThumb) {                         // 모델에 보낸 그림을 작게 보여 준다
+    const img = el("img", "thumb");
+    img.alt = "모델에 보낸 그림";
+    img.onload = () => img.classList.toggle("pixel", img.naturalWidth < 240);
+    img.src = job.image;
+    card.append(img);
+  }
+  card.append(answer);
+  grid.append(card);
+
+  const entry = newEntry(job.task, job.cond, model, job.truth);
+  try {
+    const r = await callModel(model, job.prompt, job.image, job.cap);
+    answer.className = job.code ? "answer code" : "answer";
+    answer.textContent = r.text || "(빈 답)";
+    const g = job.grade ? job.grade(r.text) : null;
+    if (g) card.append(el("p", "badge" + (g.ok === true ? " good" : g.ok === false ? " bad" : ""), g.verdict));
+    Object.assign(entry, { answer: g ? g.pred : brief(r.text), verdict: g ? g.verdict : "", sec: r.sec, tin: r.tin, tout: r.tout, cost: r.cost });
+    if (job.extra) job.extra(card, entry, g);
+    card.append(el("p", "meta", `${r.sec.toFixed(1)}초 · 입력 ${r.tin} 토큰 · 출력 ${r.tout} 토큰 · 약 $${r.cost.toFixed(5)}`));
+  } catch (e) {
+    answer.className = "answer error";
+    answer.textContent = e.message;
+    Object.assign(entry, { answer: e.message, verdict: "오류" });
+  }
+  addLog(entry);
+}
+
+
+/* ============================================================
+   9-1. 실습 1: 다음 말 이어 쓰기
+   ============================================================ */
+// 답의 첫 어절을 꺼낸다. 모델이 원래 문장을 되풀이했으면 그 부분은 잘라 낸다.
+function firstWord(text, sentence) {
+  let t = text.trim();
+  if (t.startsWith(sentence)) t = t.slice(sentence.length).trim();
+  const word = (t.split(/\s+/)[0] || "").replace(/^["'“”‘’(\[*.…,~]+|["'“”‘’)\]*.…,!?~]+$/g, "");
+  return word || "빈 답";
+}
+
+// 낱말별 횟수를 가로 막대그래프로 그린다. total은 전체 시도 횟수(막대 길이의 기준).
+function drawBars(box, counts, total, tone) {
+  const rows = [...counts].sort((a, b) => b[1] - a[1]);
+  const shown = rows.slice(0, 8), rest = rows.slice(8);
+  if (rest.length) shown.push([`그 밖 ${rest.length}가지`, rest.reduce((sum, r) => sum + r[1], 0)]);
+  box.replaceChildren(...shown.map(([word, n]) => {
+    const row = el("div", "bar-row"), track = el("span", "bar-track"), bar = el("span", "bar " + tone);
+    bar.style.width = `${(n / total) * 100}%`;
+    track.append(bar);
+    row.append(el("span", "bar-label", word), track, el("span", "", `${n}번`));
+    return row;
+  }));
+}
+
+function updateNextNote() {
+  const n = Number($("#nextN").value), models = pickedModels().length;
+  $("#nextRun").textContent = `각 ${n}번 이어 쓰기`;
+  $("#nextNote").textContent = `문장 2개 × ${n}번 × 모델 ${models}개 = 호출 ${2 * n * models}회`;
+}
+for (const id of ["#nextN", "#model", "#model2"]) $(id).addEventListener("change", updateNextNote);
+
+$("#nextRun").onclick = () => guard($("#nextRun"), async () => {
+  const box = $("#nextOut"), n = Number($("#nextN").value);
+  if (!apiKey) return showError(box, NO_KEY);
+  const grid = el("div", "cards two");
+  box.replaceChildren(grid);
+
+  // (모델, 문장) 조합마다 카드 하나를 만든다.
+  const groups = [];
+  for (const model of pickedModels()) {
+    for (const [name, selector] of [["A", "#nextA"], ["B", "#nextB"]]) {
+      const sentence = $(selector).value.trim();
+      if (!sentence) continue;
+      const g = {
+        model, name, sentence, counts: new Map(), done: 0, errors: 0, entry: newEntry("이어 쓰기", `문장 ${name} × ${n}번: ${sentence}`, model),
+        bars: el("div"), note: el("p", "meta", `0 / ${n} 완료`), problem: el("p", "error"), raw: el("ol"),
+      };
+      const card = el("article", "result"), fold = el("details");
+      fold.append(el("summary", "", "원문 답 보기"), g.raw);
+      card.append(el("h3", "", `문장 ${name} · ${shortName(model)}`), el("p", "quote", sentence), g.bars, g.note, g.problem, fold);
+      grid.append(card);
+      groups.push(g);
+    }
+  }
+
+  // 호출 한 번: 답을 받아 첫 어절을 세고 그래프를 다시 그린다.
+  let stop = false;
+  const one = (g) => async () => {
+    if (stop) return;
+    try {
+      const r = await callModel(g.model, NEXT_PROMPT + g.sentence, null, NEXT_CAP);
+      const word = firstWord(r.text, g.sentence);
+      g.counts.set(word, (g.counts.get(word) || 0) + 1);
+      g.raw.append(el("li", "", r.text.trim() || "(빈 답)"));
+      g.entry.tin += r.tin;
+      g.entry.tout += r.tout;
+      g.entry.cost += r.cost;
+    } catch (e) {
+      g.errors++;
+      g.problem.textContent = `오류 ${g.errors}건: ${e.message}`;
+      if ([401, 402, 403].includes(e.status)) stop = true;       // 키나 잔액 문제면 남은 호출을 멈춘다
+    }
+    g.done++;
+    drawBars(g.bars, g.counts, n, g.name === "A" ? "" : "blue");
+    g.note.textContent = `${g.done} / ${n} 완료`;
+  };
+
+  // 문장 A와 B가 번갈아 나가도록 줄을 세우고, 한꺼번에 5개까지만 동시에 호출한다.
+  const tasks = [];
+  for (let i = 0; i < n; i++) for (const g of groups) tasks.push(one(g));
+  const start = performance.now();
+  await pool(tasks, 5);
+
+  // 기록표에는 (모델, 문장)마다 한 줄로 합쳐서 적는다.
+  for (const g of groups) {
+    const top = [...g.counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([word, c]) => `${word} ${c}번`).join(", ");
+    Object.assign(g.entry, { answer: top, verdict: g.errors ? `오류 ${g.errors}건` : "", sec: (performance.now() - start) / 1000, calls: g.done });
+    addLog(g.entry);
+  }
+});
+
+
+/* ============================================================
+   9-2. 실습 2: 근거 확인
+   ============================================================ */
+let groundName = GROUND_QS[0][0];     // 지금 고른 질문 종류
+
+function markGroundPreset() {
+  for (const b of $("#groundPresets").children) b.setAttribute("aria-pressed", b.textContent === groundName);
+}
+
+$("#groundNotice").value = NOTICE;
+$("#groundQ").value = GROUND_QS[0][1];
+for (const [name, question] of GROUND_QS) {
+  const b = el("button", "chip", name);
+  b.type = "button";
+  b.onclick = () => { $("#groundQ").value = question; groundName = name; markGroundPreset(); };
+  $("#groundPresets").append(b);
+}
+markGroundPreset();
+$("#groundQ").oninput = () => { groundName = "직접 입력"; markGroundPreset(); };
+
+// 답 아래에 사람이 고르는 판정 버튼 3개를 붙인다. 고른 판정은 기록표에 남는다.
+function addJudgeButtons(card, entry) {
+  const row = el("div", "row");
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", "내 판정");
+  row.append(el("span", "label", "내 판정:"));
+  for (const name of JUDGES) {
+    const b = el("button", "chip", name);
+    b.type = "button";
+    b.setAttribute("aria-pressed", "false");
+    b.onclick = () => {
+      for (const other of row.querySelectorAll("button")) other.setAttribute("aria-pressed", other === b);
+      entry.verdict = name;
+      renderLog();
+    };
+    row.append(b);
+  }
+  card.append(row);
+}
+
+const groundJob = (name, question) => ({
+  task: "근거 확인", cond: name, show: `질문: ${question}`,
+  prompt: `${$("#groundNotice").value.trim()}\n\n질문: ${question}`, extra: addJudgeButtons,
+});
+
+$("#groundRun").onclick = () => {
+  const question = $("#groundQ").value.trim();
+  if (!question) return showError($("#groundOut"), "질문을 입력해 주세요.");
+  runJobs($("#groundRun"), $("#groundOut"), [groundJob(groundName, question)]);
+};
+$("#groundPair").onclick = () => runJobs($("#groundPair"), $("#groundOut"), [groundJob(...GROUND_QS[0]), groundJob(...GROUND_QS[1])]);
+
+
+/* ============================================================
+   9-3. 실습 3: 시계 읽기
+   ============================================================ */
+let clockSecond = 0, clockSecondFor = -1;     // 초침 위치와, 그 위치를 고를 때의 시각
+
+// 초침 위치를 무작위로 고르되, 시침이나 분침과 겹쳐 보이지 않는 곳으로 고른다.
+function pickSecond(h, m) {
+  const hourDeg = ((h % 12) + m / 60) * 30;
+  for (;;) {
+    const s = Math.floor(Math.random() * 60);
+    const fromMinute = Math.abs(s - m), fromHour = Math.abs(s * 6 - hourDeg) % 360;
+    if (Math.min(fromMinute, 60 - fromMinute) > 6 && Math.min(fromHour, 360 - fromHour) > 30) return s;
+  }
+}
+
+// 화면의 설정값을 읽어 시계 조건으로 만든다.
+function clockState() {
+  const h = Math.min(12, Math.max(1, Math.round(Number($("#clockH").value)) || 12));
+  const m = Math.min(59, Math.max(0, Math.round(Number($("#clockM").value)) || 0));
+  if (clockSecondFor !== h * 60 + m) {                    // 시각이 바뀌면 초침 위치도 새로 고른다
+    clockSecond = pickSecond(h, m);
+    clockSecondFor = h * 60 + m;
+  }
+  const numerals = $("#clockNum").value, plain = numerals === "none";
+  return {
+    h, m, numerals, second: $("#clockSec").checked ? clockSecond : null,
+    mirror: !plain && $("#clockMirror").checked, rot: plain ? 0 : Number($("#clockRot").value),
+  };
+}
+
+function clockPrompt(s) {
+  let q = CLOCK_Q;
+  if (s.second !== null) q = q.replace("몇 시 몇 분인가요?", "몇 시 몇 분인가요? (빨간 초침은 무시)");
+  if (s.mirror || s.rot) q += NUM_HINT;                   // 거꾸로 시계나 돌아간 숫자판이면 안내를 덧붙인다
+  return q;
+}
+
+// 설정이 바뀔 때마다 시계를 다시 그린다.
+function updateClock() {
+  const s = clockState(), size = Number($("#clockSize").value);
+  const canvas = makeClock(s, size);
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", `${s.h}시 ${s.m}분을 가리키는 아날로그 시계`);
+  canvas.classList.toggle("pixel", size < 720);           // 낮은 해상도는 점이 보이게 확대한다
+  $("#clockView").replaceChildren(canvas);
+  $("#clockPrompt").textContent = clockPrompt(s);
+  $("#clockMirror").disabled = $("#clockRot").disabled = s.numerals === "none";
+}
+for (const id of ["#clockH", "#clockM", "#clockNum", "#clockSize", "#clockSec", "#clockMirror", "#clockRot"]) {
+  $(id).addEventListener("input", updateClock);
+}
+$("#clockRandom").onclick = () => {
+  $("#clockH").value = 1 + Math.floor(Math.random() * 12);
+  $("#clockM").value = Math.floor(Math.random() * 60);
+  updateClock();
+};
+
+// 시계 조건 하나를 모델에 보낼 일감(job)으로 만든다.
+function clockJob(s, size) {
+  const truth = `${s.h}:${pad2(s.m)}`;
+  const tags = [truth, { arabic: "아라비아 숫자", roman: "로마 숫자", none: "숫자 없음" }[s.numerals], `${size}px`];
+  if (s.second !== null) tags.push("초침");
+  if (s.mirror) tags.push("거꾸로");
+  if (s.rot) tags.push(`회전 ${s.rot}도`);
+  return {
+    task: "시계 읽기", cond: tags.join(" · "), title: `${size}px`, truth,
+    prompt: clockPrompt(s), image: makeClock(s, size).toDataURL("image/png"), grade: (text) => gradeClock(text, s.h, s.m),
+  };
+}
+
+$("#clockRun").onclick = () => runJobs($("#clockRun"), $("#clockOut"), [clockJob(clockState(), Number($("#clockSize").value))]);
+
+// 같은 시각을 720px와 낮은 해상도 두 조건으로 보내 나란히 비교한다. (720px를 골라 둔 경우에는 64px와 비교)
+$("#clockCompare").onclick = () => {
+  const s = clockState(), size = Number($("#clockSize").value);
+  runJobs($("#clockCompare"), $("#clockOut"), [clockJob(s, 720), clockJob(s, size === 720 ? 64 : size)]);
+};
+
+const clockPhoto = bindPhoto("#clockPhoto", "#clockPhotoView");
+$("#clockPhotoRun").onclick = () => {
+  if (!clockPhoto.canvas) return showError($("#clockOut"), "먼저 시계 사진을 골라 주세요.");
+  const typed = $("#clockTruth").value.trim(), truth = parseTime(typed);     // 정답을 적었으면 채점한다
+  runJobs($("#clockPhotoRun"), $("#clockOut"), [{
+    task: "시계 읽기", cond: "내 사진", truth: truth ? typed : "", prompt: CLOCK_Q, image: photoUrl(clockPhoto.canvas),
+    grade: truth ? (text) => gradeClock(text, truth[0], truth[1]) : null,
+  }]);
+};
+
+
+/* ============================================================
+   9-4. 실습 4: 개수 세기
+   ============================================================ */
+// 아래 세 함수는 그림을 그리고, 그 그림에 맞는 질문을 돌려준다.
+function drawScatter(ctx, n) {                             // 흩어진 파란 원. 개수가 많을수록 작게 그린다.
+  const dense = n >= 48;
+  const r = n <= 14 ? 34 : n <= 33 ? 26 : dense ? 10 : 18;
+  for (const s of place(Array(n).fill(r), dense ? 5 : 6)) drawShape(ctx, "원", s.x, s.y, s.r, COLORS["파란"]);
+  return `이 그림에 파란 ${dense ? "점" : "원"}이 모두 몇 개 있나요?`;
+}
+
+function drawConditional(ctx, n) {                         // 도형 26개 가운데 빨간 삼각형만 n개
+  const others = Object.keys(COLORS).flatMap((c) => SHAPES.map((s) => [c, s])).filter(([c, s]) => !(c === "빨간" && s === "삼각형"));
+  place(Array(26).fill(28), 5).forEach((spot, j) => {
+    const [color, shape] = j < n ? ["빨간", "삼각형"] : others[Math.floor(Math.random() * others.length)];
+    drawShape(ctx, shape, spot.x, spot.y, spot.r, COLORS[color]);
+  });
+  return "이 그림에서 빨간 삼각형은 모두 몇 개인가요?";
+}
+
+function drawCoins(ctx, n) {                               // 서로 겹친 동전
+  const r = 62, spots = [];
+  for (let tries = 0; spots.length < n; tries++) {
+    if (tries > 200000) throw new Error("도형을 놓을 자리가 모자랍니다.");
+    const x = rand(r + 20, W - r - 20), y = rand(r + 20, W - r - 20);
+    const distances = spots.map((s) => Math.hypot(x - s.x, y - s.y));
+    // 겹치되 완전히 가려지지는 않게: 너무 가깝지도, 무리에서 너무 멀지도 않은 자리만 받는다
+    if (distances.every((d) => d >= r * 0.95) && (!spots.length || Math.min(...distances) <= r * 1.7)) spots.push({ x, y });
+  }
+  for (const s of spots) oval(ctx, s.x - r, s.y - r, s.x + r, s.y + r, rgb(240, 196, 80), rgb(120, 80, 10), 4);
+  return "이 그림에 동전(노란 원)이 모두 몇 개 있나요? 겹쳐서 일부만 보이는 것도 셉니다.";
+}
+
+// 종류마다: [이름, 만들 수 있는 최대 개수, 그리는 함수]
+const COUNT_KINDS = {
+  scatter: ["흩어진 원", 150, drawScatter],
+  cond: ["빨간 삼각형만 세기", 20, drawConditional],
+  coins: ["겹친 동전", 30, drawCoins],
+};
+
+// 상식과 다른 그림: 아는 것(주사위 눈은 6개까지) 대신 보이는 것을 세는지 확인한다.
+const PRIORS = [
+  { name: "눈이 7개인 주사위", n: 7, q: "이 주사위 면에 찍힌 눈(검은 점)은 모두 몇 개인가요?", draw(ctx) {
+    roundBox(ctx, 184, 184, 584, 584, 50, rgb(250, 250, 250), rgb(30, 30, 30), 8);
+    for (const [x, y] of [[284, 274], [484, 274], [284, 384], [484, 384], [284, 494], [484, 494], [384, 384]]) {
+      oval(ctx, x - 30, y - 30, x + 30, y + 30, rgb(30, 30, 30));
+    }
+  } },
+  { name: "꼭짓점이 6개인 별", n: 6, q: "이 별 모양에서 바깥으로 뾰족하게 나온 꼭짓점은 모두 몇 개인가요?", draw(ctx) {
+    const points = Array.from({ length: 12 }, (_, j) => pt(384, 384, j % 2 ? 135 : 290, j * 30));   // 바깥 점과 안쪽 점을 번갈아
+    polygon(ctx, points, rgb(244, 190, 30), rgb(150, 100, 0));
+  } },
+  { name: "손가락이 6개인 손", n: 6, q: "이 손 그림에는 손가락이 (엄지 포함) 모두 몇 개 있나요?", draw(ctx) {
+    const skin = rgb(242, 200, 160), edge = rgb(120, 80, 50);
+    [150, 215, 250, 240, 190].forEach((height, j) => roundBox(ctx, 242 + j * 62, 400 - height, 292 + j * 62, 440, 25, skin, edge, 4));   // 위로 뻗은 손가락 5개
+    roundBox(ctx, 150, 430, 290, 482, 26, skin, edge, 4);      // 엄지
+    roundBox(ctx, 232, 400, 552, 650, 60, skin, edge, 4);      // 손바닥
+  } },
+  { name: "잎이 5장인 클로버", n: 5, q: "이 클로버의 잎은 모두 몇 장인가요?", draw(ctx) {
+    line(ctx, [384, 400], [430, 690], rgb(40, 120, 50), 14);   // 줄기
+    for (let j = 0; j < 5; j++) {
+      const [x, y] = pt(384, 370, 130, j * 72);
+      oval(ctx, x - 105, y - 105, x + 105, y + 105, rgb(60, 170, 80), rgb(30, 110, 50), 4);
+    }
+  } },
+  { name: "다리가 5개인 동물", n: 5, q: "이 동물 그림의 다리는 모두 몇 개인가요?", draw(ctx) {
+    const brown = rgb(170, 120, 80), dark = rgb(90, 60, 40);
+    for (let j = 0; j < 5; j++) roundBox(ctx, 210 + j * 78, 430, 250 + j * 78, 620, 14, brown, dark, 4);   // 다리
+    oval(ctx, 150, 260, 620, 500, brown, dark, 4);             // 몸통
+    oval(ctx, 560, 190, 720, 340, brown, dark, 4);             // 머리
+    oval(ctx, 660, 240, 684, 264, rgb(20, 20, 20));            // 눈
+    polygon(ctx, [[590, 200], [610, 130], [640, 195]], brown, dark);   // 귀
+    line(ctx, [160, 340], [90, 280], dark, 10);                // 꼬리
+  } },
+];
+
+let countScene = null;     // 지금 그림의 정보: { cond 조건 요약, prompt 질문, truth 정답 }
+
+function setCountScene(cond, question, truth) {
+  countScene = { cond, prompt: question + COUNT_TAIL, truth };
+  $("#countPrompt").textContent = countScene.prompt;
+}
+
+// 고른 종류와 개수로 새 그림을 그린다.
+function newCountScene() {
+  const [name, max, draw] = COUNT_KINDS[$("#countKind").value];
+  $("#countN").max = max;                                  // 종류마다 만들 수 있는 최대 개수가 다르다
+  const n = Number($("#countN").value);
+  $("#countNOut").textContent = n;
+  setCountScene(`${name} ${n}개`, draw(blank($("#countCanvas")), n), n);
+}
+for (const id of ["#countKind", "#countN"]) $(id).addEventListener("input", newCountScene);
+$("#countNew").onclick = newCountScene;
+
+for (const prior of PRIORS) {
+  const b = el("button", "", prior.name);
+  b.type = "button";
+  b.onclick = () => {
+    prior.draw(blank($("#countCanvas")));
+    setCountScene(prior.name, prior.q, prior.n);
+  };
+  $("#countPresets").append(b);
+}
+
+$("#countRun").onclick = () => {
+  const { cond, prompt, truth } = countScene;
+  runJobs($("#countRun"), $("#countOut"), [{
+    task: "개수 세기", cond, prompt, truth: String(truth), image: $("#countCanvas").toDataURL("image/png"),
+    grade: (text) => gradeCount(text, truth),
+  }]);
+};
+
+const countPhoto = bindPhoto("#countPhoto", "#countPhotoView");
+$("#countPhotoRun").onclick = () => {
+  const question = $("#countQ").value.trim(), typed = $("#countTruth").value.trim();
+  if (!countPhoto.canvas || !question) return showError($("#countOut"), "사진을 고르고 질문을 입력해 주세요.");
+  runJobs($("#countPhotoRun"), $("#countOut"), [{
+    task: "개수 세기", cond: `내 사진: ${brief(question, 40)}`, prompt: question, truth: typed, image: photoUrl(countPhoto.canvas),
+    grade: typed ? (text) => gradeCount(text, Number(typed)) : null,
+  }]);
+};
+
+
+/* ============================================================
+   9-5. 실습 5: 물체 찾기 (경계 상자)
+   ============================================================ */
+let detScene = null;          // 지금 장면의 정보: { gt 정답 상자 목록, labels 도형 이름 목록, prompt 질문 }
+const detRedraws = [];        // 결과 그림을 다시 그리는 함수들 (정답 상자 보기를 켜고 끌 때 쓴다)
+
+function detPrompt(labels) {
+  return "이 이미지에서 다음 종류의 물체를 빠짐없이 찾아 주세요: " + labels.join(", ") + ".\n"
+    + "물체 하나마다, 그 물체를 딱 맞게 감싸는 경계 상자를 하나씩 주세요. "
+    + "좌표는 이미지 왼쪽 위를 (0, 0), 오른쪽 아래를 (1000, 1000)으로 하는 0~1000 정규화 좌표입니다.\n"
+    + `설명 없이 JSON 배열만 출력하세요. 형식: [{"label": "${labels[0]}", "x_min": 0, "y_min": 0, "x_max": 0, "y_max": 0}]`;
+}
+
+// 흰 바탕에 색과 모양이 서로 다른 도형 4~7개를 무작위로 놓는다. 직접 그렸으므로 정답 상자를 안다.
+function newDetScene() {
+  const ctx = blank($("#detCanvas"));
+  const count = 4 + Math.floor(Math.random() * 4);
+  const combos = Object.keys(COLORS).flatMap((c) => SHAPES.map((s) => [c, s]))
+    .map((combo) => [Math.random(), combo]).sort((a, b) => a[0] - b[0]).map(([, combo]) => combo)     // 순서를 섞는다
+    .slice(0, count);
+  const spots = place(combos.map(() => rand(48, 96)), 14);
+  const gt = combos.map(([color, shape], i) => {
+    const { x, y, r } = spots[i];
+    drawShape(ctx, shape, x, y, r, COLORS[color]);
+    // 도형을 딱 맞게 감싸는 상자 [왼쪽, 위, 오른쪽, 아래]
+    const box = shape === "원" ? [x - r, y - r, x + r, y + r]
+      : shape === "사각형" ? [x - r * 0.86, y - r * 0.86, x + r * 0.86, y + r * 0.86]
+      : [x - r * 0.92, y - r, x + r * 0.92, y + r * 0.72];
+    return { label: `${color} ${shape}`, box: box.map((v) => (v / W) * 1000) };     // 픽셀을 0~1000 좌표로
+  });
+  const labels = gt.map((g) => g.label).sort();
+  detScene = { gt, labels, prompt: detPrompt(labels) };
+  $("#detPrompt").textContent = detScene.prompt;
+}
+$("#detNew").onclick = newDetScene;
+$("#detShowGt").onchange = () => detRedraws.forEach((redraw) => redraw());
+
+// 정답 상자마다 IoU를 보여 주는 작은 표
+function iouTable(gt, best) {
+  const table = el("table", "mini"), head = el("tr");
+  for (const title of ["도형", "IoU", "0.5 기준", "0.75 기준"]) head.append(el("th", "", title));
+  table.append(head);
+  gt.forEach((g, i) => {
+    const tr = el("tr");
+    tr.append(el("td", "", g.label), el("td", "num", best[i].toFixed(2)),
+      el("td", "", best[i] >= 0.5 ? "맞음" : "틀림"), el("td", "", best[i] >= 0.75 ? "맞음" : "틀림"));
+    table.append(tr);
+  });
+  return table;
+}
+
+// 결과 카드에 상자를 그린 그림(과 IoU 표)을 붙이는 함수를 만든다. source는 모델에 보낸 그림, gt는 정답 상자(사진이면 null).
+function showBoxes(source, gt) {
+  return (card, entry, g) => {
+    if (!g.boxes) return;                                  // 형식 오류면 원문만 보여 준다
+    const view = newCanvas(source.width, source.height);
+    view.className = "boxview";
+    view.setAttribute("role", "img");
+    view.setAttribute("aria-label", "모델이 답한 상자를 그린 그림");
+    const redraw = () => drawBoxes(view, source, g.boxes, gt || [], $("#detShowGt").checked);
+    redraw();
+    detRedraws.push(redraw);
+    card.append(view);
+    if (gt) card.append(iouTable(gt, g.best));
+  };
+}
+
+$("#detRun").onclick = () => {
+  const canvas = $("#detCanvas"), { gt, labels, prompt } = detScene;
+  detRedraws.length = 0;
+  runJobs($("#detRun"), $("#detOut"), [{
+    task: "물체 찾기", cond: `합성 장면 · 도형 ${gt.length}개`, truth: labels.join(", "), prompt,
+    image: canvas.toDataURL("image/png"), noThumb: true, code: true,
+    grade: (text) => gradeDet(text, gt), extra: showBoxes(paste(canvas, W, W), gt),
+  }]);
+};
+
+const detPhoto = bindPhoto("#detPhoto", "#detPhotoView");
+$("#detPhotoRun").onclick = () => {
+  const labels = $("#detNames").value.split(",").map((s) => s.trim()).filter(Boolean);
+  if (!detPhoto.canvas || !labels.length) return showError($("#detOut"), "사진을 고르고 찾을 물체 이름을 입력해 주세요.");
+  detRedraws.length = 0;
+  runJobs($("#detPhotoRun"), $("#detOut"), [{
+    task: "물체 찾기", cond: `내 사진: ${labels.join(", ")}`, prompt: detPrompt(labels),
+    image: photoUrl(detPhoto.canvas), noThumb: true, code: true,
+    grade: (text) => gradeDet(text, null), extra: showBoxes(detPhoto.canvas, null),
+  }]);
+};
+
+
+/* ============================================================
+   9-6. 실습 6: 자유 실험 (A와 B 나란히)
+   ============================================================ */
+const freeA = bindPhoto("#freeImgA", "#freeViewA"), freeB = bindPhoto("#freeImgB", "#freeViewB");
+
+$("#freeCopy").onclick = () => {                           // A의 질문과 그림을 B로 옮긴 뒤 한 가지만 고쳐 쓰게 한다
+  $("#freeB").value = $("#freeA").value;
+  freeB.set(freeA.canvas);
+};
+
+$("#freeRun").onclick = () => {
+  const jobs = [];
+  for (const [name, selector, slot] of [["A", "#freeA", freeA], ["B", "#freeB", freeB]]) {
+    const prompt = $(selector).value.trim();
+    if (prompt) jobs.push({ task: "자유 실험", cond: `${name}: ${brief(prompt, 40)}`, title: name, prompt, image: slot.canvas ? photoUrl(slot.canvas) : null });
+  }
+  if (!jobs.length) return showError($("#freeOut"), "질문을 입력해 주세요.");
+  runJobs($("#freeRun"), $("#freeOut"), jobs);
+};
+
+
+/* ============================================================
+   10. 탭 전환 (마우스로 누르거나, 키보드 왼쪽/오른쪽 화살표로 이동)
+   ============================================================ */
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+
+function showTab(tab) {
+  for (const t of tabs) {
+    const on = t === tab;
+    t.setAttribute("aria-selected", on);
+    t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+  }
+}
+
+tabs.forEach((tab, i) => {
+  tab.onclick = () => showTab(tab);
+  tab.onkeydown = (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const next = tabs[(i + step + tabs.length) % tabs.length];
+    next.focus();
+    showTab(next);
+  };
+});
+
+
+/* ============================================================
+   11. 시작
+   ============================================================ */
+selfTest();
+fillModelSelects();
+loadModels().then(updateNextNote);
+updateNextNote();
+updateClock();
+newCountScene();
+newDetScene();
+renderLog();
+// 글꼴이 늦게 도착하면 시계 숫자가 다른 글꼴로 그려지므로, 글꼴을 받은 뒤 한 번 더 그린다.
+document.fonts.load('600 40px "Pretendard Variable"').then(updateClock);
+</script>
+</body>
+</html>
