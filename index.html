@@ -387,7 +387,7 @@ code { padding: 1px 5px; background: var(--soft); border-radius: 4px; font-size:
   </ul>
   <p class="label">학생용으로 바꿔 쓰는 법</p>
   <ol>
-    <li>소스의 <code>MODEL_GROUPS</code>에서 학생에게 열어 줄 모델만 남깁니다. (값이 싼 모델 한두 개를 권합니다.)</li>
+    <li>소스의 <code>MODEL_GROUPS</code>에 적힌 모델만 부를 수 있습니다. 지금은 값이 싼 모델만 넣어 두었고, 다른 모델을 열어 주려면 여기에 추가합니다.</li>
     <li>쓰지 않을 실습은 탭 버튼과 같은 이름의 <code>section</code>을 지웁니다.</li>
     <li>질문 문장(<code>CLOCK_Q</code>, <code>NOTICE</code>, <code>GROUND_QS</code> 등)을 수업 주제에 맞게 고치고, 사용량 한도를 건 키를 나눠 줍니다.</li>
   </ol>
@@ -409,25 +409,14 @@ const NO_KEY = "API 키를 먼저 입력해 주세요. (페이지 맨 위)";
 
 // 모델 목록. chat: Chat Completions를 지원하는가(아니면 Responses로 호출), inP/outP: 100만 토큰당 입력/출력 가격(달러).
 // 페이지를 열 때 /v1/models 응답으로 chat과 가격을 새로 채운다. 실패하면 이 표를 그대로 쓴다.
+// 이 표에 없는 모델은 이 페이지에서 부를 수 없다. 값이 싼 모델만 넣어 두었다.
 const MODEL_GROUPS = [
   ["싼 모델 (실습 권장)", [
     { id: "anthropic/claude-haiku-5-5", chat: true, inP: 0.1, outP: 0.5 },
     { id: "openai/gpt-6-luna", chat: true, inP: 0.1, outP: 0.5 },
-    { id: "google/gemini-4-hydrogen", chat: true, inP: 1.5, outP: 7.5 },
-  ]],
-  ["중간 모델", [
-    { id: "openai/gpt-6.2-sol", chat: false, inP: 2, outP: 10 },
-    { id: "anthropic/claude-sonnet-5-5", chat: true, inP: 2, outP: 10 },
-  ]],
-  ["비싼 모델", [
-    { id: "openai/gpt-6.3-astra", chat: false, inP: 8, outP: 40, note: "비쌈" },
-    { id: "anthropic/claude-fable-5-2", chat: true, inP: 8, outP: 40, note: "비쌈" },
-    { id: "google/gemini-4-carbon", chat: true, inP: 4, outP: 20, note: "비쌈" },
   ]],
   ["예전 모델 (비교용)", [
     { id: "anthropic/claude-haiku-4-5", chat: true, inP: 1, outP: 5, note: "2025년 10월" },
-    { id: "anthropic/claude-sonnet-4-6", chat: true, inP: 3, outP: 15, note: "2026년 초" },
-    { id: "google/gemini-3.1-pro-preview", chat: true, inP: 2, outP: 12, note: "2026년 초" },
   ]],
 ];
 const MODELS = Object.fromEntries(MODEL_GROUPS.flatMap(([, list]) => list).map((m) => [m.id, m]));
