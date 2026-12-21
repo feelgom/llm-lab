@@ -7,165 +7,203 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
 <style>
-/* ---------- 색과 글꼴 ---------- */
+/* ---------- 색과 글꼴 ----------
+   화면 요소는 흰 바탕에 먹색과 회색만 쓴다. 색은 뜻이 있을 때만 쓴다(맞음, 틀림, 막대). */
 :root {
-  --ink: #14233F;     /* 글자 */
-  --teal: #0F766E;    /* 강조 */
-  --blue: #2A4FA0;    /* 보조 */
-  --bg: #F3F6FA;      /* 배경 */
-  --line: #D3DBE7;    /* 테두리 */
-  --soft: #E6ECF5;    /* 옅은 바탕 */
-  --muted: #4E5E78;   /* 덜 중요한 글자 */
-  --bad: #B42318;     /* 오류, 오답 */
+  --ink: #16181D;     /* 글자, 주요 버튼 */
+  --muted: #5B6470;   /* 덜 중요한 글자 */
+  --line: #E3E5E9;    /* 구분선 */
+  --edge: #8B919B;    /* 입력칸 테두리 (흰 바탕과 명도 대비 3:1 이상) */
+  --wash: #F3F4F6;    /* 옅은 바탕 */
+  --good: #0F766E;    /* 맞음, 연결됨, 첫째 막대 */
+  --bad: #B42318;     /* 오류, 틀림 */
+  --blue: #2A4FA0;    /* 둘째 막대 */
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font: 17px/1.6 "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
-  word-break: keep-all; overflow-wrap: anywhere;
+  margin: 0; background: #fff; color: var(--ink);
+  font: 16px/1.6 "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
 }
-header.top, main { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
-header.top { padding-top: 28px; }
-.eyebrow { margin: 0; color: var(--teal); font-weight: 700; }
-h1 { margin: 4px 0; font-size: clamp(26px, 4vw, 38px); line-height: 1.25; }
-h2 { margin: 0 0 6px; font-size: 22px; }
-h3 { margin: 0 0 6px; font-size: 18px; }
+header.top, main { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+.crumb { margin: 0; padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 14.5px; }
+.crumb span { margin: 0 6px; color: var(--edge); }
+h1 { margin: 36px 0 6px; font-size: clamp(28px, 4vw, 34px); line-height: 1.2; letter-spacing: -.02em; }
+h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.3; letter-spacing: -.015em; }
+h3 { margin: 0 0 6px; font-size: 15.5px; }
 p { margin: 6px 0; }
-.lead { font-size: 18px; }
-.hint, .meta { color: var(--muted); font-size: 16px; }
+.lead { max-width: 46em; font-size: 17px; }
+.hint, .meta { color: var(--muted); font-size: 14.5px; }
+.meta { font-variant-numeric: tabular-nums; }
 
-/* ---------- 카드와 입력 요소 ---------- */
-.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin: 16px 0; }
-label, .label { display: block; margin: 12px 0 4px; font-size: 16px; font-weight: 600; }
+/* ---------- 입력 요소 ---------- */
+label, .label { display: block; margin: 14px 0 4px; font-size: 14.5px; font-weight: 600; }
 input, select, textarea, button { font: inherit; color: inherit; }
 input[type=text], input[type=password], input[type=number], select, textarea {
-  width: 100%; min-height: 44px; padding: 8px 10px; background: #fff;
-  border: 1px solid #8D9BB3; border-radius: 8px;
+  width: 100%; min-height: 40px; padding: 7px 10px; background: #fff;
+  border: 1px solid var(--edge); border-radius: 7px;
 }
-input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--teal); }
-input[type=range] { width: 100%; accent-color: var(--teal); }
-input[type=file] { max-width: 100%; }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); }
+input[type=range] { width: 100%; accent-color: var(--ink); }
+input[type=file] { max-width: 100%; font-size: 14.5px; }
+input[type=file]::file-selector-button {
+  min-height: 36px; margin-right: 10px; padding: 0 12px; cursor: pointer; font: inherit; font-weight: 600;
+  background: var(--wash); color: var(--ink); border: 0; border-radius: 7px;
+}
 textarea { resize: vertical; }
 button {
-  min-height: 44px; padding: 8px 16px; cursor: pointer; font-weight: 600;
-  background: #fff; color: var(--blue); border: 1px solid var(--blue); border-radius: 8px;
+  min-height: 40px; padding: 0 14px; cursor: pointer; font-size: 15px; font-weight: 600;
+  background: var(--wash); color: var(--ink); border: 1px solid transparent; border-radius: 7px;
+  transition: background-color .12s;
 }
-button.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
-button.chip[aria-pressed=true] { background: var(--blue); color: #fff; }
-button:disabled { opacity: .6; cursor: default; }
-:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+button:hover:not(:disabled) { background: #E6E8EC; }
+button.primary { background: var(--ink); color: #fff; }
+button.primary:hover:not(:disabled) { background: #000; }
+button.chip { background: #fff; border-color: #C9CDD3; font-weight: 500; }
+button.chip[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (pointer: coarse) {   /* 손가락으로 누르는 화면에서는 누를 곳을 44px로 키운다 */
+  button, select, input[type=text], input[type=password], input[type=number] { min-height: 44px; }
+}
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 10px 0; }
-.row label { margin: 0; }
+.row label, .row p { margin: 0; }
 .row input[type=number] { width: 84px; }
 .row select { width: auto; max-width: 100%; }
 .row .grow { flex: 1 1 240px; width: auto; }
 .pair { display: inline-flex; align-items: center; gap: 8px; }   /* 이름표와 입력칸이 줄바꿈 때 떨어지지 않게 묶는다 */
 .between { justify-content: space-between; }
 .check { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
-.split { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.stage canvas, .photo canvas { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+.split { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 16px; }
+.stage canvas, .photo canvas { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
 .photo canvas { max-width: 320px; margin-top: 8px; }
 .pixel { image-rendering: pixelated; }
-.prompt { margin: 4px 0 12px; padding: 10px 12px; background: var(--bg); border-left: 4px solid var(--teal); border-radius: 6px; white-space: pre-wrap; }
-details.sub { margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--line); }
-summary { cursor: pointer; font-weight: 600; color: var(--blue); }
+.prompt { margin: 4px 0 12px; padding: 10px 12px; background: var(--wash); border-radius: 7px; font-size: 15px; white-space: pre-wrap; }
+details.sub { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+summary { cursor: pointer; font-size: 15px; font-weight: 600; }
 
-/* ---------- 모델 고르기 막대 (넓은 화면에서는 위에 붙어 따라온다) ---------- */
-.modelbar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; padding: 12px 20px; margin-bottom: 6px; }
+/* ---------- 준비: 키와 모델 (왼쪽에 이름, 오른쪽에 입력칸) ---------- */
+.setup { margin-top: 28px; border-top: 1px solid var(--line); }
+.setrow { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--line); background: #fff; }
+.setname { margin: 8px 0 0; font-size: 15.5px; }
+.setrow .hint { margin: 2px 0 0; }
+.setrow .row { margin: 0 0 8px; }
+.setrow .row:last-child { margin-bottom: 0; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; }
 .field { display: flex; align-items: center; gap: 10px; }
 .field label { margin: 0; white-space: nowrap; }
 .field select { flex: 1; min-width: 0; }
-@media (min-width: 900px) { .modelbar { position: sticky; top: 0; z-index: 10; box-shadow: 0 4px 12px rgba(20, 35, 63, .08); } }
+@media (min-width: 900px) { .modelbar { position: sticky; top: 0; z-index: 10; } }   /* 넓은 화면에서는 위에 붙어 따라온다 */
 
-/* ---------- 탭 ---------- */
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
-.tabs button { background: var(--soft); color: var(--ink); border-color: var(--line); border-radius: 10px 10px 0 0; }
-.tabs button[aria-selected=true] { background: var(--teal); border-color: var(--teal); color: #fff; }
-.panel { margin-top: 0; border-top-left-radius: 0; }
+/* ---------- 탭 (한 덩어리로 붙은 단추, 고른 것만 흰색) ---------- */
+.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; margin-top: 28px; padding: 3px; background: var(--wash); border-radius: 10px; }
+.tabs button { padding: 0 6px; background: none; border: 0; color: var(--muted); font-weight: 500; }
+.tabs button:hover:not(:disabled) { background: none; color: var(--ink); }
+.tabs button[aria-selected=true] { background: #fff; color: var(--ink); font-weight: 650; box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(22, 24, 29, .1); }
+.panel { padding: 28px 0 8px; }
+.panel > h2 { font-size: 24px; }
+.panel > .hint { max-width: 52em; }
+.section { margin-top: 44px; padding-top: 28px; border-top: 1px solid var(--line); }
 
-/* ---------- 결과 카드 ---------- */
-.cards { display: grid; gap: 14px; margin-top: 16px; }
-.result { min-width: 0; padding: 16px; background: #FBFCFE; border: 1px solid var(--line); border-radius: 12px; }
-.answer { margin: 8px 0; font-size: 18px; white-space: pre-wrap; }
-.answer.code { max-height: 170px; overflow: auto; font-size: 16px; }
+/* ---------- 결과 칸 ---------- */
+.cards { display: grid; gap: 12px; margin-top: 20px; }
+.result { min-width: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 8px; }
+.answer { margin: 8px 0; font-size: 17px; white-space: pre-wrap; }
+.answer.code { max-height: 170px; padding: 10px 12px; overflow: auto; background: var(--wash); border-radius: 7px; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .answer.wait { color: var(--muted); }
 .error { color: var(--bad); font-weight: 600; }
 .error:empty { display: none; }
-.status.ok { color: var(--teal); font-weight: 600; }
+.status { font-size: 14.5px; }
+.status.ok { color: var(--good); font-weight: 600; }
 .quote { font-weight: 600; }
-.badge { display: inline-block; margin: 4px 0; padding: 2px 12px; background: var(--soft); border-radius: 999px; font-weight: 700; }
-.badge.good { background: #D9F0EC; color: #0B5F58; }
-.badge.bad { background: #FBE4E1; color: #9B1C12; }
-.thumb { display: block; width: 120px; height: auto; margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; }
-.boxview { display: block; width: 100%; max-width: 520px; height: auto; margin: 8px 0; border: 1px solid var(--line); border-radius: 10px; }
+.badge { display: inline-block; margin: 4px 0; padding: 1px 8px; background: var(--wash); border-radius: 5px; font-size: 14.5px; font-weight: 650; }
+.badge.good { background: #E1F1EE; color: #0B5F58; }
+.badge.bad { background: #FBE7E4; color: #9B1C12; }
+.thumb { display: block; width: 120px; height: auto; margin: 6px 0; border: 1px solid var(--line); border-radius: 6px; }
+.boxview { display: block; width: 100%; max-width: 520px; height: auto; margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; }
 .wait::after, .busy::after {
   content: ""; display: inline-block; width: .9em; height: .9em; margin-left: 8px; vertical-align: -2px;
   border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .wait::after, .busy::after { animation-duration: 4s; } }
+@media (prefers-reduced-motion: reduce) {
+  .wait::after, .busy::after { animation-duration: 4s; }
+  button { transition: none; }
+}
 
 /* ---------- 막대그래프 (이어 쓰기) ---------- */
-.bar-row { display: grid; grid-template-columns: minmax(70px, 32%) 1fr 3.5em; gap: 8px; align-items: center; margin: 5px 0; }
+.bar-row { display: grid; grid-template-columns: minmax(70px, 32%) 1fr 3.5em; gap: 10px; align-items: center; margin: 6px 0; font-size: 15px; }
+.bar-row > :last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
 .bar-label { font-weight: 600; text-align: right; }
-.bar-track { height: 22px; background: var(--soft); border-radius: 6px; overflow: hidden; }
-.bar { display: block; height: 100%; min-width: 2px; background: var(--teal); border-radius: 6px; }
+.bar-track { height: 16px; background: var(--wash); border-radius: 3px; overflow: hidden; }
+.bar { display: block; height: 100%; min-width: 2px; background: var(--good); border-radius: 3px; }
 .bar.blue { background: var(--blue); }
 
-/* ---------- 표 ---------- */
-.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
-table { width: 100%; border-collapse: collapse; font-size: 16px; }
-th, td { max-width: 280px; padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-th { background: var(--soft); white-space: nowrap; }
-td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* ---------- 표 (위아래 굵은 줄, 사이는 가는 줄) ---------- */
+.tablewrap { overflow-x: auto; border-top: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+th, td { max-width: 280px; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { border-bottom-color: var(--ink); color: var(--muted); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+td.num, #logTable th:nth-last-child(-n+4) { text-align: right; }   /* 기록표의 끝 네 칸은 숫자다 */
+td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
 td.nowrap { white-space: nowrap; }
-table.mini { width: auto; margin: 8px 0; }
+table.mini { width: auto; margin: 8px 0; border-top: 2px solid var(--ink); }
+.about { margin: 44px 0 72px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 15px; }
 .about li { margin: 4px 0; }
-code { padding: 1px 5px; background: var(--soft); border-radius: 4px; font-size: .95em; }
+code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
 /* ---------- 넓은 화면: 결과를 좌우로 / 좁은 화면(휴대폰): 한 줄로 ---------- */
 @media (min-width: 761px) { .cards.two { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) {
-  .grid2, .split, .modelbar { grid-template-columns: 1fr; }
+  header.top, main { padding: 0 16px; }
+  .grid2, .split, .setrow, .fields { grid-template-columns: 1fr; }
+  .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .field { display: block; }
-  .field label { margin-bottom: 4px; display: block; }
+  .field label { display: block; margin-bottom: 4px; }
   .field select { width: 100%; }
-  .card { padding: 16px; }
 }
 </style>
 </head>
 <body>
 
 <header class="top">
-  <p class="eyebrow">정보 교사 연수 · AI 실습실</p>
-  <h1>AI는 어떻게 읽고, 보고, 틀릴까?</h1>
+  <p class="crumb">정보 교사 연수<span aria-hidden="true">/</span>AI는 어떻게 읽고, 보고, 틀릴까?</p>
+  <h1>AI 실습실</h1>
   <p class="lead">AI에게 직접 물어보고, 한 번에 하나씩 바꿔 가며 결과를 기록표에 남깁니다.</p>
 </header>
 
 <main>
 
-<!-- ===== API 키 ===== -->
-<section class="card" aria-labelledby="keyTitle">
-  <h2 id="keyTitle">API 키</h2>
-  <label for="key">OpenGateway API 키</label>
-  <div class="row">
-    <input id="key" class="grow" type="password" autocomplete="off" spellcheck="false" placeholder="안내받은 키를 붙여 넣으세요">
-    <button type="button" id="keyShow" aria-pressed="false">보기</button>
-    <button type="button" id="keyCheck" class="primary">연결 확인</button>
-    <button type="button" id="keyClear">지우기</button>
-  </div>
-  <label class="check"><input type="checkbox" id="keyRemember"> 이 브라우저에 기억하기</label>
-  <p class="hint">키는 이 브라우저에만 저장되고 OpenGateway로만 전송됩니다.</p>
-  <p id="keyStatus" class="status" role="status"></p>
-</section>
-
-<!-- ===== 모델 고르기 ===== -->
-<section class="card modelbar" aria-label="모델 고르기">
-  <div class="field"><label for="model">모델</label><select id="model"></select></div>
-  <div class="field"><label for="model2">비교 모델 (선택)</label><select id="model2"></select></div>
-</section>
+<!-- ===== 준비: API 키와 모델 ===== -->
+<div class="setup">
+  <section class="setrow" aria-labelledby="keyTitle">
+    <div>
+      <label class="setname" id="keyTitle" for="key">API 키</label>
+      <p class="hint">키는 이 브라우저에만 저장되고 OpenGateway로만 전송됩니다.</p>
+    </div>
+    <div>
+      <div class="row">
+        <input id="key" class="grow" type="password" autocomplete="off" spellcheck="false" placeholder="안내받은 키를 붙여 넣으세요">
+        <button type="button" id="keyCheck" class="primary">연결 확인</button>
+        <button type="button" id="keyShow" aria-pressed="false">보기</button>
+        <button type="button" id="keyClear">지우기</button>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="keyRemember"> 이 브라우저에 기억하기</label>
+        <p id="keyStatus" class="status" role="status"></p>
+      </div>
+    </div>
+  </section>
+  <section class="setrow modelbar" aria-label="모델 고르기">
+    <label class="setname" for="model">모델</label>
+    <div class="fields">
+      <select id="model"></select>
+      <div class="field"><label for="model2">비교 모델 (선택)</label><select id="model2"></select></div>
+    </div>
+  </section>
+</div>
 <p class="hint">모델 이름 옆 금액은 글 조각(토큰) 100만 개를 읽을 때 / 쓸 때 드는 값(달러)입니다. 비교 모델을 고르면 두 모델에게 함께 묻고, 답을 나란히 보여 줍니다.</p>
 
 <!-- ===== 실습 탭 ===== -->
@@ -179,7 +217,7 @@ code { padding: 1px 5px; background: var(--soft); border-radius: 4px; font-size:
 </div>
 
 <!-- 1. 다음 말 이어 쓰기 -->
-<section class="card panel" role="tabpanel" id="panel-next" aria-labelledby="tab-next">
+<section class="panel"role="tabpanel" id="panel-next" aria-labelledby="tab-next">
   <h2>다음 말 이어 쓰기</h2>
   <p class="lead">AI는 답을 한 조각씩 이어 붙여 만듭니다. 같은 문장을 여러 번 이어 쓰게 하고, 첫 마디가 어떻게 갈리는지 봅니다.</p>
   <p class="hint">AI 속의 확률을 직접 들여다보는 것은 아닙니다. 여러 번 물어서 어림하는 실험입니다. 풀이를 길게 쓰는 모델은 빈 답이 나올 수 있으니 이 탭에서는 claude-haiku-5-5를 권합니다.</p>
@@ -197,7 +235,7 @@ code { padding: 1px 5px; background: var(--soft); border-radius: 4px; font-size:
 </section>
 
 <!-- 2. 근거 확인 -->
-<section class="card panel" role="tabpanel" id="panel-ground" aria-labelledby="tab-ground" hidden>
+<section class="panel"role="tabpanel" id="panel-ground" aria-labelledby="tab-ground" hidden>
   <h2>근거 확인</h2>
   <p class="lead">안내문에 없는 내용을 물으면 AI는 어떻게 답할까요? 질문을 바꿔 가며 답에 근거가 있는지 직접 가려 봅니다.</p>
   <label for="groundNotice">안내문 (고쳐 쓸 수 있습니다)</label>
@@ -214,7 +252,7 @@ code { padding: 1px 5px; background: var(--soft); border-radius: 4px; font-size:
 </section>
 
 <!-- 3. 시계 읽기 -->
-<section class="card panel" role="tabpanel" id="panel-clock" aria-labelledby="tab-clock" hidden>
+<section class="panel"role="tabpanel" id="panel-clock" aria-labelledby="tab-clock" hidden>
   <h2>시계 읽기</h2>
   <p class="lead">사람에게는 쉬운 시계 읽기를 AI는 얼마나 잘할까요? 한 번에 하나씩 바꿔 봅니다.</p>
   <div class="split">
@@ -263,7 +301,7 @@ code { padding: 1px 5px; background: var(--soft); border-radius: 4px; font-size:
 </section>
 
 <!-- 4. 개수 세기 -->
-<section class="card panel" role="tabpanel" id="panel-count" aria-labelledby="tab-count" hidden>
+<section class="panel"role="tabpanel" id="panel-count" aria-labelledby="tab-count" hidden>
   <h2>개수 세기</h2>
   <p class="lead">몇 개까지 정확히 셀까요? 개수를 늘리거나, 상식과 다른 그림을 보여 주고 확인합니다.</p>
   <div class="split">
@@ -303,7 +341,7 @@ code { padding: 1px 5px; background: var(--soft); border-radius: 4px; font-size:
 </section>
 
 <!-- 5. 물체 찾기 -->
-<section class="card panel" role="tabpanel" id="panel-det" aria-labelledby="tab-det" hidden>
+<section class="panel"role="tabpanel" id="panel-det" aria-labelledby="tab-det" hidden>
   <h2>물체 찾기</h2>
   <p class="lead">AI에게 물체의 위치를 상자의 좌표로 답하게 하고, 그 상자를 그림 위에 그려서 정답과 얼마나 겹치는지(겹침 점수, IoU) 봅니다.</p>
   <div class="split">
@@ -335,7 +373,7 @@ code { padding: 1px 5px; background: var(--soft); border-radius: 4px; font-size:
 </section>
 
 <!-- 6. 자유 실험 -->
-<section class="card panel" role="tabpanel" id="panel-free" aria-labelledby="tab-free" hidden>
+<section class="panel"role="tabpanel" id="panel-free" aria-labelledby="tab-free" hidden>
   <h2>자유 실험</h2>
   <p class="lead">한 번에 하나만 바꿔 봅니다. A와 B에 질문이나 그림을 하나만 다르게 넣고 함께 실행해 답을 견줍니다. B를 비워 두면 A만 실행합니다.</p>
   <div class="grid2">
@@ -362,7 +400,7 @@ code { padding: 1px 5px; background: var(--soft); border-radius: 4px; font-size:
 </section>
 
 <!-- ===== 기록표 ===== -->
-<section class="card" aria-labelledby="logTitle">
+<section class="section" aria-labelledby="logTitle">
   <h2 id="logTitle">기록표</h2>
   <div class="row between">
     <p id="logSum" role="status"></p>
@@ -377,7 +415,7 @@ code { padding: 1px 5px; background: var(--soft); border-radius: 4px; font-size:
 </section>
 
 <!-- ===== 만든 방법 ===== -->
-<details class="card about">
+<details class="about">
   <summary>이 페이지는 이렇게 만들었습니다</summary>
   <ul>
     <li>파일 하나(<code>index.html</code>)에 HTML, CSS, 자바스크립트가 모두 들어 있습니다. 설치나 빌드 없이 GitHub Pages 같은 정적 호스팅에 올리면 바로 동작합니다.</li>
