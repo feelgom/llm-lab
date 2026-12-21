@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI 실습실 | AI는 어떻게 읽고, 보고, 틀릴까?</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316181D'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23FFDF5E'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
 <style>
 /* ---------- 색과 글꼴 ----------
@@ -18,6 +18,8 @@
   --good: #0F766E;    /* 맞음, 연결됨, 첫째 막대 */
   --bad: #B42318;     /* 오류, 틀림 */
   --blue: #2A4FA0;    /* 둘째 막대 */
+  --hi: #FFDF5E;      /* 형광펜 노랑: 꾸밈에만 쓰고, 글자색으로는 쓰지 않는다 */
+  --paper: #FBFAF6;   /* 머리 부분의 종이 바탕 */
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -26,10 +28,28 @@ body {
   font: 16px/1.6 "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
 }
-header.top, main { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-.crumb { margin: 0; padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 14.5px; }
+.topin, main { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+header.top {   /* 모눈종이 무늬를 깐 머리 부분 */
+  background:
+    linear-gradient(rgba(22, 24, 29, .055) 1px, transparent 1px) center top / 24px 24px,
+    linear-gradient(90deg, rgba(22, 24, 29, .055) 1px, transparent 1px) center top / 24px 24px,
+    var(--paper);
+  border-bottom: 1px solid var(--ink);
+}
+.crumb { margin: 0; padding-top: 18px; color: var(--muted); font-size: 14.5px; }
 .crumb span { margin: 0 6px; color: var(--edge); }
-h1 { margin: 36px 0 6px; font-size: clamp(28px, 4vw, 34px); line-height: 1.2; letter-spacing: -.02em; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 40px; align-items: end; padding: 30px 0 30px; }
+h1 { margin: 0 0 10px; font-size: clamp(38px, 6.4vw, 58px); font-weight: 800; line-height: 1.08; letter-spacing: -.035em; }
+.mark { margin: 0 -.06em; padding: 0 .06em; background: linear-gradient(transparent 56%, var(--hi) 56% 91%, transparent 91%); }   /* 형광펜으로 그은 줄 */
+.hero .lead { margin: 0; }
+.art { display: block; width: clamp(300px, 36vw, 400px); height: auto; color: var(--ink); }
+.art .y { fill: var(--hi); }
+.ico { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.over {   /* 구역 이름과 그 옆으로 이어지는 가는 줄 */
+  display: flex; align-items: center; gap: 12px; margin: 32px 0 0;
+  color: var(--muted); font-size: 13.5px; font-weight: 700; letter-spacing: .02em;
+}
+.over::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.3; letter-spacing: -.015em; }
 h3 { margin: 0 0 6px; font-size: 15.5px; }
 p { margin: 6px 0; }
@@ -85,9 +105,10 @@ details.sub { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--l
 summary { cursor: pointer; font-size: 15px; font-weight: 600; }
 
 /* ---------- 준비: 키와 모델 (왼쪽에 이름, 오른쪽에 입력칸) ---------- */
-.setup { margin-top: 28px; border-top: 1px solid var(--line); }
+.setup { margin-top: 2px; }
 .setrow { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--line); background: #fff; }
-.setname { margin: 8px 0 0; font-size: 15.5px; }
+.setname { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 15.5px; }
+.setname .ico { width: 19px; height: 19px; }
 .setrow .hint { margin: 2px 0 0; }
 .setrow .row { margin: 0 0 8px; }
 .setrow .row:last-child { margin-bottom: 0; }
@@ -98,18 +119,33 @@ summary { cursor: pointer; font-size: 15px; font-weight: 600; }
 @media (min-width: 900px) { .modelbar { position: sticky; top: 0; z-index: 10; } }   /* 넓은 화면에서는 위에 붙어 따라온다 */
 
 /* ---------- 탭 (한 덩어리로 붙은 단추, 고른 것만 흰색) ---------- */
-.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; margin-top: 28px; padding: 3px; background: var(--wash); border-radius: 10px; }
-.tabs button { padding: 0 6px; background: none; border: 0; color: var(--muted); font-weight: 500; }
-.tabs button:hover:not(:disabled) { background: none; color: var(--ink); }
-.tabs button[aria-selected=true] { background: #fff; color: var(--ink); font-weight: 650; box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(22, 24, 29, .1); }
-.panel { padding: 28px 0 8px; }
-.panel > h2 { font-size: 24px; }
+.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.tabs button {   /* 그림은 위, 이름은 아래에 놓인 네모 단추 */
+  display: grid; align-content: space-between; justify-items: start; gap: 10px;
+  min-height: 80px; padding: 12px 12px 10px; text-align: left;
+  background: var(--wash); border: 0; border-radius: 10px; color: var(--muted);
+}
+.tabs button:hover:not(:disabled) { color: var(--ink); }
+.tabs button[aria-selected=true] { background: var(--ink); color: #fff; }
+.tabs button[aria-selected=true] .ico { color: var(--hi); }
+.panel { padding: 30px 0 8px; }
+.panel > h2 { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 26px; }
+.step {   /* 탭 번호를 적은 노란 네모 */
+  display: grid; place-items: center; flex: none; width: 34px; height: 34px; background: var(--hi); border-radius: 8px;
+  font: 700 17px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.panel button.primary::before {   /* 실행 단추의 재생 표시 */
+  content: ""; display: inline-block; margin-right: 8px; vertical-align: -1px;
+  border-left: 9px solid var(--hi); border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent;
+}
 .panel > .hint { max-width: 52em; }
 .section { margin-top: 44px; padding-top: 28px; border-top: 1px solid var(--line); }
 
 /* ---------- 결과 칸 ---------- */
 .cards { display: grid; gap: 12px; margin-top: 20px; }
-.result { min-width: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 8px; }
+.result { min-width: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; }
+.result > h3 { display: flex; align-items: center; gap: 8px; }
+.result > h3::before { content: ""; flex: none; width: 9px; height: 9px; background: var(--hi); border: 1.5px solid var(--ink); border-radius: 3px; }
 .answer { margin: 8px 0; font-size: 17px; white-space: pre-wrap; }
 .answer.code { max-height: 170px; padding: 10px 12px; overflow: auto; background: var(--wash); border-radius: 7px; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .answer.wait { color: var(--muted); }
@@ -117,6 +153,7 @@ summary { cursor: pointer; font-size: 15px; font-weight: 600; }
 .error:empty { display: none; }
 .status { font-size: 14.5px; }
 .status.ok { color: var(--good); font-weight: 600; }
+.status.ok::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; background: currentColor; border-radius: 50%; }
 .quote { font-weight: 600; }
 .badge { display: inline-block; margin: 4px 0; padding: 1px 8px; background: var(--wash); border-radius: 5px; font-size: 14.5px; font-weight: 650; }
 .badge.good { background: #E1F1EE; color: #0B5F58; }
@@ -157,8 +194,11 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
 /* ---------- 넓은 화면: 결과를 좌우로 / 좁은 화면(휴대폰): 한 줄로 ---------- */
 @media (min-width: 761px) { .cards.two { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) {
-  header.top, main { padding: 0 16px; }
-  .grid2, .split, .setrow, .fields { grid-template-columns: 1fr; }
+  .topin, main { padding: 0 16px; }
+  .grid2, .split, .setrow, .fields, .hero { grid-template-columns: 1fr; }
+  .hero { padding: 22px 0 20px; }
+  .art { width: min(100%, 360px); }
+  .tabs button { min-height: 72px; }
   .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .field { display: block; }
   .field label { display: block; margin-bottom: 4px; }
@@ -168,19 +208,48 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
 </head>
 <body>
 
-<header class="top">
+<header class="top"><div class="topin">
   <p class="crumb">정보 교사 연수<span aria-hidden="true">/</span>AI는 어떻게 읽고, 보고, 틀릴까?</p>
-  <h1>AI 실습실</h1>
-  <p class="lead">AI에게 직접 물어보고, 한 번에 하나씩 바꿔 가며 결과를 기록표에 남깁니다.</p>
-</header>
+  <div class="hero">
+    <div>
+      <h1>AI <span class="mark">실습실</span></h1>
+      <p class="lead">AI에게 직접 물어보고, 한 번에 하나씩 바꿔 가며 결과를 기록표에 남깁니다.</p>
+    </div>
+    <!-- 꾸밈 그림: 다음 말 후보와 막대(읽고), 점과 찾은 상자(보고), 시계와 틀린 답(틀릴까) -->
+    <svg class="art" viewBox="0 0 420 126" aria-hidden="true">
+      <g fill="#fff" stroke="currentColor" stroke-width="1.5">
+        <rect x="8" y="10" width="44" height="20" rx="6"/><rect x="8" y="38" width="44" height="20" rx="6"/><rect x="8" y="66" width="44" height="20" rx="6"/>
+        <rect class="y" x="60" y="14" width="68" height="12" rx="3"/><rect class="y" x="60" y="42" width="40" height="12" rx="3"/><rect class="y" x="60" y="70" width="18" height="12" rx="3"/>
+        <circle cx="162" cy="28" r="5"/><circle cx="158" cy="66" r="5"/><circle cx="268" cy="42" r="5"/><circle cx="264" cy="80" r="5"/>
+        <rect x="182" y="22" width="64" height="52" rx="2" fill="none" stroke-dasharray="5 4"/>
+        <rect class="y" x="178" y="18" width="8" height="8"/><rect class="y" x="242" y="18" width="8" height="8"/><rect class="y" x="178" y="70" width="8" height="8"/><rect class="y" x="242" y="70" width="8" height="8"/>
+        <circle cx="336" cy="50" r="38"/>
+        <circle cx="336" cy="50" r="31" fill="none" stroke-width="5" stroke-dasharray="1.6 14.63"/>
+        <path d="M336 50l16.1 17.8M336 50l-10.6 12" fill="none" stroke-width="2.5" stroke-linecap="round"/>
+        <rect class="y" x="366" y="2" width="52" height="22" rx="7"/>
+      </g>
+      <g fill="currentColor">
+        <circle cx="200" cy="40" r="5"/><circle cx="224" cy="36" r="5"/><circle cx="230" cy="58" r="5"/><circle cx="204" cy="60" r="5"/><circle cx="336" cy="50" r="3"/>
+      </g>
+      <g fill="currentColor" font-size="11" font-weight="700" text-anchor="middle">
+        <text x="30" y="24">우산</text><text x="30" y="52">집에</text><text x="30" y="80">길이</text>
+        <text x="392" y="17" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">10:10?</text>
+      </g>
+      <g fill="currentColor" font-size="13" font-weight="700" text-anchor="middle">
+        <text x="68" y="116">읽고</text><text x="214" y="116">보고</text><text x="336" y="116">틀릴까?</text>
+      </g>
+    </svg>
+  </div>
+</div></header>
 
 <main>
 
 <!-- ===== 준비: API 키와 모델 ===== -->
+<p class="over">준비</p>
 <div class="setup">
   <section class="setrow" aria-labelledby="keyTitle">
     <div>
-      <label class="setname" id="keyTitle" for="key">API 키</label>
+      <label class="setname" id="keyTitle" for="key"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15.5" r="4.5"/><path d="M11.3 12.2 20 3.5M16.5 7l2.8 2.8M13.6 9.9l2 2"/></svg>API 키</label>
       <p class="hint">키는 이 브라우저에만 저장되고 OpenGateway로만 전송됩니다.</p>
     </div>
     <div>
@@ -197,7 +266,7 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
     </div>
   </section>
   <section class="setrow modelbar" aria-label="모델 고르기">
-    <label class="setname" for="model">모델</label>
+    <label class="setname" for="model"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/><path d="M10 3.5v3M14 3.5v3M10 17.5v3M14 17.5v3M3.5 10h3M3.5 14h3M17.5 10h3M17.5 14h3"/></svg>모델</label>
     <div class="fields">
       <select id="model"></select>
       <div class="field"><label for="model2">비교 모델 (선택)</label><select id="model2"></select></div>
@@ -207,18 +276,19 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
 <p class="hint">모델 이름 옆 금액은 글 조각(토큰) 100만 개를 읽을 때 / 쓸 때 드는 값(달러)입니다. 비교 모델을 고르면 두 모델에게 함께 묻고, 답을 나란히 보여 줍니다.</p>
 
 <!-- ===== 실습 탭 ===== -->
+<p class="over">실습 고르기</p>
 <div class="tabs" role="tablist" aria-label="실습 고르기">
-  <button type="button" role="tab" id="tab-next" aria-controls="panel-next" aria-selected="true">1. 이어 쓰기</button>
-  <button type="button" role="tab" id="tab-ground" aria-controls="panel-ground" aria-selected="false" tabindex="-1">2. 근거 확인</button>
-  <button type="button" role="tab" id="tab-clock" aria-controls="panel-clock" aria-selected="false" tabindex="-1">3. 시계 읽기</button>
-  <button type="button" role="tab" id="tab-count" aria-controls="panel-count" aria-selected="false" tabindex="-1">4. 개수 세기</button>
-  <button type="button" role="tab" id="tab-det" aria-controls="panel-det" aria-selected="false" tabindex="-1">5. 물체 찾기</button>
-  <button type="button" role="tab" id="tab-free" aria-controls="panel-free" aria-selected="false" tabindex="-1">6. 자유 실험</button>
+  <button type="button" role="tab" id="tab-next" aria-controls="panel-next" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h6"/><path d="M14 17h.01M17 17h.01M20 17h.01"/></svg>1. 이어 쓰기</button>
+  <button type="button" role="tab" id="tab-ground" aria-controls="panel-ground" aria-selected="false" tabindex="-1"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4M8.3 11.2l1.9 1.9 3.5-3.9"/></svg>2. 근거 확인</button>
+  <button type="button" role="tab" id="tab-clock" aria-controls="panel-clock" aria-selected="false" tabindex="-1"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></svg>3. 시계 읽기</button>
+  <button type="button" role="tab" id="tab-count" aria-controls="panel-count" aria-selected="false" tabindex="-1"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="6.5" r="2"/><circle cx="17.5" cy="6.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/></svg>4. 개수 세기</button>
+  <button type="button" role="tab" id="tab-det" aria-controls="panel-det" aria-selected="false" tabindex="-1"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/><circle cx="12" cy="12" r="2.5"/></svg>5. 물체 찾기</button>
+  <button type="button" role="tab" id="tab-free" aria-controls="panel-free" aria-selected="false" tabindex="-1"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5h5M10.5 3.5v5.3l-4.9 8.7a2 2 0 0 0 1.8 3h9.2a2 2 0 0 0 1.8-3l-4.9-8.7V3.5M8 14.5h8"/></svg>6. 자유 실험</button>
 </div>
 
 <!-- 1. 다음 말 이어 쓰기 -->
 <section class="panel"role="tabpanel" id="panel-next" aria-labelledby="tab-next">
-  <h2>다음 말 이어 쓰기</h2>
+  <h2><span class="step" aria-hidden="true">1</span>다음 말 이어 쓰기</h2>
   <p class="lead">AI는 답을 한 조각씩 이어 붙여 만듭니다. 같은 문장을 여러 번 이어 쓰게 하고, 첫 마디가 어떻게 갈리는지 봅니다.</p>
   <p class="hint">AI 속의 확률을 직접 들여다보는 것은 아닙니다. 여러 번 물어서 어림하는 실험입니다. 풀이를 길게 쓰는 모델은 빈 답이 나올 수 있으니 이 탭에서는 claude-haiku-5-5를 권합니다.</p>
   <div class="grid2">
@@ -236,7 +306,7 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
 
 <!-- 2. 근거 확인 -->
 <section class="panel"role="tabpanel" id="panel-ground" aria-labelledby="tab-ground" hidden>
-  <h2>근거 확인</h2>
+  <h2><span class="step" aria-hidden="true">2</span>근거 확인</h2>
   <p class="lead">안내문에 없는 내용을 물으면 AI는 어떻게 답할까요? 질문을 바꿔 가며 답에 근거가 있는지 직접 가려 봅니다.</p>
   <label for="groundNotice">안내문 (고쳐 쓸 수 있습니다)</label>
   <textarea id="groundNotice" rows="6"></textarea>
@@ -253,7 +323,7 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
 
 <!-- 3. 시계 읽기 -->
 <section class="panel"role="tabpanel" id="panel-clock" aria-labelledby="tab-clock" hidden>
-  <h2>시계 읽기</h2>
+  <h2><span class="step" aria-hidden="true">3</span>시계 읽기</h2>
   <p class="lead">사람에게는 쉬운 시계 읽기를 AI는 얼마나 잘할까요? 한 번에 하나씩 바꿔 봅니다.</p>
   <div class="split">
     <div class="stage" id="clockView"></div>
@@ -302,7 +372,7 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
 
 <!-- 4. 개수 세기 -->
 <section class="panel"role="tabpanel" id="panel-count" aria-labelledby="tab-count" hidden>
-  <h2>개수 세기</h2>
+  <h2><span class="step" aria-hidden="true">4</span>개수 세기</h2>
   <p class="lead">몇 개까지 정확히 셀까요? 개수를 늘리거나, 상식과 다른 그림을 보여 주고 확인합니다.</p>
   <div class="split">
     <div class="stage"><canvas id="countCanvas" width="768" height="768" role="img" aria-label="개수 세기 그림"></canvas></div>
@@ -342,7 +412,7 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
 
 <!-- 5. 물체 찾기 -->
 <section class="panel"role="tabpanel" id="panel-det" aria-labelledby="tab-det" hidden>
-  <h2>물체 찾기</h2>
+  <h2><span class="step" aria-hidden="true">5</span>물체 찾기</h2>
   <p class="lead">AI에게 물체의 위치를 상자의 좌표로 답하게 하고, 그 상자를 그림 위에 그려서 정답과 얼마나 겹치는지(겹침 점수, IoU) 봅니다.</p>
   <div class="split">
     <div class="stage"><canvas id="detCanvas" width="768" height="768" role="img" aria-label="도형이 놓인 장면"></canvas></div>
@@ -374,7 +444,7 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
 
 <!-- 6. 자유 실험 -->
 <section class="panel"role="tabpanel" id="panel-free" aria-labelledby="tab-free" hidden>
-  <h2>자유 실험</h2>
+  <h2><span class="step" aria-hidden="true">6</span>자유 실험</h2>
   <p class="lead">한 번에 하나만 바꿔 봅니다. A와 B에 질문이나 그림을 하나만 다르게 넣고 함께 실행해 답을 견줍니다. B를 비워 두면 A만 실행합니다.</p>
   <div class="grid2">
     <div>
