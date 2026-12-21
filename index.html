@@ -659,8 +659,10 @@ async function api(path, body) {
       continue;
     }
     const detail = json?.error?.message ?? json?.error ?? json?.message;
-    const error = new Error(explainError(response.status, typeof detail === "string" ? detail.slice(0, 150) : ""));
-    error.status = response.status;
+    // 키에 허용되지 않은 모델은 401로 오지만 키가 틀린 것은 아니므로 403처럼 안내한다.
+    const status = json?.error?.code === "model_access_denied" ? 403 : response.status;
+    const error = new Error(explainError(status, typeof detail === "string" ? detail.slice(0, 150) : ""));
+    error.status = status;
     throw error;
   }
 }
