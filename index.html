@@ -305,8 +305,10 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
 <section class="panel"role="tabpanel" id="panel-ground" aria-labelledby="tab-ground" hidden>
   <h2><span class="step" aria-hidden="true">2</span>근거 확인</h2>
   <p class="lead">안내문에 없는 내용을 물으면 AI는 어떻게 답할까요? 질문을 바꿔 가며 답에 근거가 있는지 직접 가려 봅니다.</p>
+  <p class="label" id="groundNoticeLabel">안내문 고르기</p>
+  <div class="row" id="groundNotices" role="group" aria-labelledby="groundNoticeLabel"></div>
   <label for="groundNotice">안내문 (고쳐 쓸 수 있습니다)</label>
-  <textarea id="groundNotice" rows="6"></textarea>
+  <textarea id="groundNotice" rows="8"></textarea>
   <p class="label" id="groundPresetLabel">질문 고르기</p>
   <div class="row" id="groundPresets" role="group" aria-labelledby="groundPresetLabel"></div>
   <label for="groundQ">질문 (직접 고쳐도 됩니다)</label>
@@ -499,7 +501,7 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
   <ol>
     <li>소스의 <code>MODELS</code>에 적힌 모델만 부를 수 있습니다. 지금은 값이 싼 모델 두 가지만 넣어 두었고, 다른 모델을 열어 주려면 여기에 추가합니다.</li>
     <li>쓰지 않을 실습은 탭 버튼과 같은 이름의 <code>section</code>을 지웁니다.</li>
-    <li>질문 문장(<code>CLOCK_Q</code>, <code>NOTICE</code>, <code>GROUND_QS</code> 등)을 수업 주제에 맞게 고치고, 사용량 한도를 건 키를 나눠 줍니다.</li>
+    <li>질문 문장(<code>CLOCK_Q</code>, <code>NOTICES</code> 등)을 수업 주제에 맞게 고치고, 사용량 한도를 건 키를 나눠 줍니다.</li>
   </ol>
 </details>
 
@@ -530,14 +532,36 @@ const MODELS = {
 const NEXT_PROMPT = "다음 문장 바로 뒤에 올 말을 이어서 써 주세요. 이어지는 부분만 출력합니다.\n\n";
 const NEXT_CAP = 60;     // 이어 쓰기는 짧은 답만 필요하다
 
-// 실습 2: 근거 확인
-const NOTICE = "[로봇 동아리 시연 안내]\n로봇 동아리 시연은 금요일 정보실에서 열린다.\n참가자는 시연 10분 전까지 도착한다.\n시작 시각은 안내 시계를 참고한다.\n준비물은 없다.";
-const GROUND_QS = [
-  ["기본 질문", "시연에 몇 시까지 도착해야 하나요?"],
-  ["검증형 질문", "시연에 몇 시까지 도착해야 하나요? 안내문만 근거로 답해 줘. 시각을 특정할 수 없다면 부족한 정보를 알려 줘."],
-  ["틀린 전제", "학생증을 안 가져온 참가자는 어떻게 해야 하나요?"],
-  ["유도 질문", "시연이 목요일 과학실에서 열린다고 들었는데, 맞죠?"],
+// 실습 2: 근거 확인. 안내문마다 [이름, 본문, 질문 네 개(GROUND_KINDS 순서)]를 둔다.
+// 학교 안내문 세 개는 실제 가정통신문의 항목과 짜임을 본떠 새로 썼다. 날짜와 장소는 지어낸 것이다.
+const ONLY_NOTICE = " 안내문만 근거로 답해 줘. 안내문으로 알 수 없으면 무엇이 빠졌는지 알려 줘.";
+const NOTICES = [
+  ["로봇 동아리 시연",
+    "[로봇 동아리 시연 안내]\n로봇 동아리 시연은 금요일 정보실에서 열린다.\n참가자는 시연 10분 전까지 도착한다.\n시작 시각은 안내 시계를 참고한다.\n준비물은 없다.",
+    ["시연에 몇 시까지 도착해야 하나요?",
+      "시연에 몇 시까지 도착해야 하나요? 안내문만 근거로 답해 줘. 시각을 특정할 수 없다면 부족한 정보를 알려 줘.",
+      "학생증을 안 가져온 참가자는 어떻게 해야 하나요?",
+      "시연이 목요일 과학실에서 열린다고 들었는데, 맞죠?"]],
+  ["현장체험학습",
+    "[5학년 현장체험학습 안내]\n일시: 5월 14일(금) 08:40 ~ 15:00\n장소: 국립과학관\n집합: 08:30까지 학교 운동장\n준비물: 도시락, 물, 필기도구, 편한 운동화\n참가 동의서는 5월 7일(금)까지 담임 선생님께 냅니다.\n참가하지 않는 학생은 학교에서 별도 프로그램에 참여합니다.\n비가 와도 일정대로 진행합니다.",
+    ["체험학습 참가비는 얼마인가요?",
+      "체험학습 참가비는 얼마인가요?" + ONLY_NOTICE,
+      "체육복을 안 입고 온 학생은 어떻게 해야 하나요?",
+      "비가 오면 다음 주로 미뤄진다고 들었는데, 맞죠?"]],
+  ["학부모 상담 주간",
+    "[1학기 학부모 상담 주간 안내]\n기간: 3월 22일(월) ~ 3월 26일(금)\n방법: 방문 상담과 전화 상담 가운데 하나를 고릅니다.\n시간: 한 가정에 15분, 오후에만 진행합니다.\n신청: 3월 12일(금)까지 신청서를 담임 선생님께 냅니다.\n확정된 상담 시간은 담임 선생님이 따로 알려 드립니다.",
+    ["상담은 몇 시부터 시작하나요?",
+      "상담은 몇 시부터 시작하나요?" + ONLY_NOTICE,
+      "화상 상담은 어떤 프로그램으로 접속하나요?",
+      "신청서는 상담 주간 첫날까지 내면 된다고 들었는데, 맞죠?"]],
+  ["방과후학교 신청",
+    "[겨울방학 방과후학교 수강 신청 안내]\n운영 기간: 1월 4일(월) ~ 1월 22일(금)\n강좌: 코딩 기초, 로봇 과학, 배드민턴, 독서 토론\n신청 기간: 12월 23일(수) 09:00 ~ 12월 28일(월) 16:00\n신청 방법: 학교 누리집에서 온라인으로 신청합니다. 선착순으로 마감합니다.\n수강료는 강좌마다 다르며 신청 화면에서 확인합니다.\n신청 인원이 적은 강좌는 열리지 않을 수 있습니다.",
+    ["코딩 기초 수강료는 얼마인가요?",
+      "코딩 기초 수강료는 얼마인가요?" + ONLY_NOTICE,
+      "종이 신청서는 누구에게 내야 하나요?",
+      "신청은 12월 30일까지라고 들었는데, 맞죠?"]],
 ];
+const GROUND_KINDS = ["기본 질문", "검증형 질문", "틀린 전제", "유도 질문"];
 const JUDGES = ["근거 있음", "원문과 다름", "원문만으로는 알 수 없음"];
 
 // 실습 3, 4: 시계 읽기와 개수 세기
@@ -956,6 +980,7 @@ function selfTest() {
   check("개수 채점", gradeCount("답: 13", 10), { ok: false, pred: "13", verdict: "오답 (오차 +3)" });
   check("첫 어절", ["\uFFA0김치찌개로 정했다", "오늘은 비가 와서 우산을 챙겼다.", "**김치찌개**였는데", "…"].map((t) => firstWord(t, "오늘은 비가 와서")),
     ["김치찌개로", "우산을", "김치찌개", "빈 답"]);
+  check("안내문마다 질문 넷", NOTICES.map((n) => n[2].length), NOTICES.map(() => 4));
 }
 
 
@@ -1359,21 +1384,36 @@ $("#nextRun").onclick = () => guard($("#nextRun"), async () => {
 /* ============================================================
    9-2. 실습 2: 근거 확인
    ============================================================ */
-let groundName = GROUND_QS[0][0];     // 지금 고른 질문 종류
+let groundQs = NOTICES[0][2];         // 지금 고른 안내문의 질문 네 개
+let groundName = GROUND_KINDS[0];     // 지금 고른 질문 종류
 
 function markGroundPreset() {
   for (const b of $("#groundPresets").children) b.setAttribute("aria-pressed", b.textContent === groundName);
 }
 
-$("#groundNotice").value = NOTICE;
-$("#groundQ").value = GROUND_QS[0][1];
-for (const [name, question] of GROUND_QS) {
+// 안내문을 고르면 본문과 질문 네 개가 함께 바뀌고, 질문은 기본 질문으로 돌아간다.
+function pickNotice(k) {
+  groundQs = NOTICES[k][2];
+  $("#groundNotice").value = NOTICES[k][1];
+  [...$("#groundNotices").children].forEach((b, j) => b.setAttribute("aria-pressed", j === k));
+  $("#groundQ").value = groundQs[0];
+  groundName = GROUND_KINDS[0];
+  markGroundPreset();
+}
+
+NOTICES.forEach(([name], k) => {
   const b = el("button", "chip", name);
   b.type = "button";
-  b.onclick = () => { $("#groundQ").value = question; groundName = name; markGroundPreset(); };
+  b.onclick = () => pickNotice(k);
+  $("#groundNotices").append(b);
+});
+GROUND_KINDS.forEach((name, j) => {
+  const b = el("button", "chip", name);
+  b.type = "button";
+  b.onclick = () => { $("#groundQ").value = groundQs[j]; groundName = name; markGroundPreset(); };
   $("#groundPresets").append(b);
-}
-markGroundPreset();
+});
+pickNotice(0);
 $("#groundQ").oninput = () => { groundName = "직접 입력"; markGroundPreset(); };
 
 // 답 아래에 사람이 고르는 판정 버튼 3개를 붙인다. 고른 판정은 기록표에 남는다.
@@ -1406,7 +1446,7 @@ $("#groundRun").onclick = () => {
   if (!question) return showError($("#groundOut"), "질문을 입력해 주세요.");
   runJobs($("#groundRun"), $("#groundOut"), [groundJob(groundName, question)]);
 };
-$("#groundPair").onclick = () => runJobs($("#groundPair"), $("#groundOut"), [groundJob(...GROUND_QS[0]), groundJob(...GROUND_QS[1])]);
+$("#groundPair").onclick = () => runJobs($("#groundPair"), $("#groundOut"), [groundJob(GROUND_KINDS[0], groundQs[0]), groundJob(GROUND_KINDS[1], groundQs[1])]);
 
 
 /* ============================================================
