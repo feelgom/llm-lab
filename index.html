@@ -958,6 +958,8 @@ function selfTest() {
   check("시계 채점 1", gradeClock("답: 11:58", 12, 2), { ok: false, pred: "11:58", verdict: "오답 (4분 차이)" });
   check("시계 채점 2", gradeClock("답: 7:23", 7, 23), { ok: true, pred: "7:23", verdict: "정답" });
   check("개수 채점", gradeCount("답: 13", 10), { ok: false, pred: "13", verdict: "오답 (오차 +3)" });
+  check("첫 어절", ["\uFFA0김치찌개로 정했다", "오늘은 비가 와서 우산을 챙겼다.", "**김치찌개**였는데", "…"].map((t) => firstWord(t, "오늘은 비가 와서")),
+    ["김치찌개로", "우산을", "김치찌개", "빈 답"]);
 }
 
 
@@ -1284,7 +1286,7 @@ async function runOne(grid, job, model) {
    ============================================================ */
 // 답의 첫 어절을 꺼낸다. 모델이 원래 문장을 되풀이했으면 그 부분은 잘라 낸다.
 function firstWord(text, sentence) {
-  let t = text.trim();
+  let t = text.replace(/[\uFFA0\u3164\u200B*]|<br>/g, " ").trim();     // 모델이 가끔 끼워 넣는 보이지 않는 글자, 별표, <br>은 뺀다
   if (t.startsWith(sentence)) t = t.slice(sentence.length).trim();
   const word = (t.split(/\s+/)[0] || "").replace(/^["'“”‘’(\[*.…,~]+|["'“”‘’)\]*.…,!?~]+$/g, "");
   return word || "빈 답";
