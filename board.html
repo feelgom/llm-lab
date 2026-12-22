@@ -237,7 +237,7 @@ function draw(freshIds = new Set()) {
   $("empty").hidden = list.length > 0;
   $("feed").replaceChildren(...list.map((e) => {
     const li = el("li", "card" + (freshIds.has(e.id) ? " new" : "")), head = el("div", "head");
-    const time = el("time", "", new Date(e.at).toLocaleTimeString("ko-KR", { hour12: false }));
+    const time = el("time", "", new Date(e.at).toLocaleTimeString("en-GB"));
     head.append(el("span", "tag", e.task), el("span", "nick", e.nick || "별명 없음"), el("span", "", shortName(e.model)), time);
     const ans = el("p", "ans", e.answer || "(답 없음)");
     if (e.truth) ans.append(el("span", "truth", "정답 " + e.truth));
