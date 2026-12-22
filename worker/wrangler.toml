@@ -1,0 +1,11 @@
+# 실습 결과를 함께 보는 화면(board.html)의 저장소. 배포: 이 폴더에서 npx wrangler deploy
+name = "llm-lab-board"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "llm-board.feelgom.dev", custom_domain = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "llm-lab-board"
+database_id = "bedc18c0-b55a-4716-ab3b-68e0b26fa852"

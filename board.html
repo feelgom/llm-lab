@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>함께 보는 실습 결과 | AI 실습실</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
+<style>
+/* 색과 글꼴은 실습 페이지(index.html)와 같다. 색은 뜻이 있을 때만 쓴다(맞음, 틀림). */
+:root { --ink: #16181D; --muted: #5B6470; --line: #E3E5E9; --edge: #8B919B; --wash: #F3F4F6; --good: #0F766E; --bad: #B42318; --hi: #FFDF5E; --paper: #FBFAF6; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: #fff; color: var(--ink);
+  font: 17px/1.55 "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
+}
+.in { max-width: 1280px; margin: 0 auto; padding: 0 28px; }
+header.top {
+  background:
+    linear-gradient(rgba(22, 24, 29, .055) 1px, transparent 1px) center top / 24px 24px,
+    linear-gradient(90deg, rgba(22, 24, 29, .055) 1px, transparent 1px) center top / 24px 24px,
+    var(--paper);
+  border-bottom: 1px solid var(--ink);
+}
+.crumb { margin: 0; padding-top: 16px; color: var(--muted); font-size: 14.5px; }
+.crumb a { color: inherit; }
+.crumb span { margin: 0 6px; color: var(--edge); }
+.hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 10px 0 18px; }
+h1 { margin: 0 0 6px; font-size: clamp(34px, 4.6vw, 52px); font-weight: 800; line-height: 1.1; letter-spacing: -.035em; }
+.mark { background: linear-gradient(transparent 58%, var(--hi) 58%); padding: 0 .06em; }
+.lead { margin: 0; color: var(--muted); }
+.art { width: 300px; flex: none; color: var(--ink); }
+.art .y { fill: var(--hi); }
+.stats { display: flex; align-items: flex-end; gap: 34px; padding: 0 0 16px; }
+.stats div { font-size: 14.5px; color: var(--muted); }
+.stats b { display: block; font-size: 38px; line-height: 1.05; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.state { margin: 0 0 4px auto; font-size: 14.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.state::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--good); animation: beat 2.5s infinite; }
+.state.off::before { background: var(--bad); animation: none; }
+@keyframes beat { 0%, 60%, 100% { opacity: 1; } 30% { opacity: .25; } }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 18px 0 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: inherit; font-size: 15.5px; font-weight: 600; color: var(--ink); background: #fff; border: 1px solid var(--edge); border-radius: 999px; padding: 7px 15px; cursor: pointer; }
+button:hover { background: var(--wash); }
+button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
+button .n { margin-left: 6px; font-weight: 500; opacity: .7; font-variant-numeric: tabular-nums; }
+button:focus-visible { outline: 3px solid var(--hi); outline-offset: 2px; }
+
+.cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 36px; padding: 10px 0 60px; align-items: start; }
+h2 { display: flex; align-items: center; gap: 12px; margin: 18px 0 10px; font-size: 15px; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
+h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.hint { margin: -4px 0 10px; color: var(--muted); font-size: 14.5px; }
+.sum { position: sticky; top: 0; }
+
+/* 실습별 기록 수: 가는 막대와 숫자 */
+.bars { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 9px 12px; align-items: center; }
+.bars .track { height: 10px; border-radius: 5px; background: var(--wash); }
+.bars .fill { height: 100%; min-width: 4px; border-radius: 5px; background: var(--ink); transition: width .5s cubic-bezier(.2, .7, .2, 1); }
+.bars .num { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 시계 읽기 정답: 모델(줄) × 해상도(칸). 칸 색은 정답 비율에 따라 한 가지 색의 진하기만 바꾼다. */
+table { width: 100%; border-collapse: separate; border-spacing: 3px; font-variant-numeric: tabular-nums; }
+th { font-size: 13.5px; font-weight: 600; color: var(--muted); padding: 2px 4px; text-align: center; }
+th[scope=row] { text-align: left; color: var(--ink); font-size: 14.5px; white-space: nowrap; }
+td { text-align: center; padding: 7px 4px; border-radius: 6px; background: var(--wash); font-weight: 700; font-size: 15.5px; }
+td small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); }
+td.none { background: none; color: var(--edge); font-weight: 400; }
+
+.feed ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px 13px; background: #fff; }
+.card.new { animation: drop .5s cubic-bezier(.2, .7, .2, 1), glow 2.4s ease-out; }
+@keyframes drop { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes glow { from { background: #FFF6C9; border-color: #E9C400; } }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 14.5px; color: var(--muted); }
+.tag { font-weight: 700; color: var(--ink); background: linear-gradient(transparent 55%, var(--hi) 55%); padding: 0 .1em; }
+.nick { font-weight: 700; color: var(--ink); }
+.head time { margin-left: auto; font-variant-numeric: tabular-nums; }
+.cond { margin: 6px 0 2px; font-weight: 600; }
+.ans { margin: 0; color: var(--ink); }
+.ans .truth { margin-left: 10px; color: var(--muted); font-size: 14.5px; }
+.badge { display: inline-block; margin-top: 7px; padding: 2px 10px; border-radius: 999px; font-size: 13.5px; font-weight: 700; background: var(--wash); color: var(--ink); }
+.badge.good { background: #DDF1EE; color: #0B5A54; }
+.badge.bad { background: #FBE4E1; color: #8E1B12; }
+#empty { margin: 8px 0; padding: 26px 20px; border: 1px dashed var(--edge); border-radius: 12px; color: var(--muted); text-align: center; }
+footer { border-top: 1px solid var(--line); padding: 16px 0 28px; color: var(--muted); font-size: 14px; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .sum { position: static; } .art { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top"><div class="in">
+  <p class="crumb"><a href="./">AI 실습실</a><span aria-hidden="true">/</span>함께 보기</p>
+  <div class="hero">
+    <div>
+      <h1>함께 보는 <span class="mark">실습 결과</span></h1>
+      <p class="lead">선생님들이 실습 페이지에서 방금 물어본 것과 모델의 답이 여기에 모입니다.</p>
+    </div>
+    <!-- 꾸밈 그림: 여러 사람의 기록 카드가 한 판에 모이는 모습 -->
+    <svg class="art" viewBox="0 0 300 96" aria-hidden="true">
+      <g fill="#fff" stroke="currentColor" stroke-width="1.5">
+        <rect x="4" y="8" width="70" height="22" rx="6"/><rect x="4" y="37" width="70" height="22" rx="6"/><rect x="4" y="66" width="70" height="22" rx="6"/>
+        <rect class="y" x="12" y="15" width="30" height="8" rx="2"/><rect class="y" x="12" y="44" width="46" height="8" rx="2"/><rect class="y" x="12" y="73" width="22" height="8" rx="2"/>
+        <path d="M82 19h34M82 48h34M82 77h34" fill="none" stroke-dasharray="4 4"/>
+        <path d="m112 14 6 5-6 5M112 43l6 5-6 5M112 72l6 5-6 5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="128" y="6" width="166" height="84" rx="8"/>
+        <path d="M140 24h70M140 42h70M140 60h70M140 78h44" fill="none" stroke-width="5" stroke-linecap="round" opacity=".16"/>
+        <rect class="y" x="226" y="54" width="14" height="26" rx="2"/><rect class="y" x="246" y="36" width="14" height="44" rx="2"/><rect class="y" x="266" y="20" width="14" height="60" rx="2"/>
+      </g>
+    </svg>
+  </div>
+  <div class="stats">
+    <div><b id="nEvents">0</b>올라온 기록</div>
+    <div><b id="nNick">0</b>별명</div>
+    <div><b id="nClock">-</b>시계 읽기 정답</div>
+    <p class="state" id="state" role="status">불러오는 중</p>
+  </div>
+</div></header>
+
+<main class="in">
+  <div class="bar">
+    <div class="chips" id="chips" aria-label="실습 고르기"></div>
+    <div class="chips">
+      <button type="button" id="fromNow">지금부터 보기</button>
+      <button type="button" id="showAll" hidden>이전 기록도 보기</button>
+    </div>
+  </div>
+  <div class="cols">
+    <section class="sum" aria-label="한눈에 보기">
+      <h2>실습별 기록</h2>
+      <div class="bars" id="byTask"></div>
+      <h2>시계 읽기 정답</h2>
+      <p class="hint">칸의 숫자는 맞힌 횟수 / 물어본 횟수입니다. 해상도를 낮추면 어디서부터 틀리는지 봅니다.</p>
+      <div id="clock"></div>
+    </section>
+    <section class="feed" aria-label="올라온 기록">
+      <h2>방금 올라온 기록</h2>
+      <p id="empty">아직 올라온 기록이 없습니다. 실습 페이지에서 무엇이든 실행하면 여기에 나타납니다.</p>
+      <ol id="feed" aria-live="polite"></ol>
+    </section>
+  </div>
+</main>
+
+<footer><div class="in">실습 페이지에서 '내 실습 결과 공유하기'를 켠 분의 질문, 모델 이름, 모델의 답만 보입니다. API 키와 사진은 모으지 않습니다.</div></footer>
+
+<script>
+const BOARD = "https://llm-board.feelgom.dev";     // 저장소 주소. 코드는 worker 폴더에 있다.
+const TASKS = ["이어 쓰기", "근거 확인", "시계 읽기", "개수 세기", "물체 찾기", "자유 실험"];
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== "") e.textContent = text; return e; };
+const shortName = (model) => model.split("/").pop();
+const store = {     // localStorage는 막혀 있을 수 있으므로 실패해도 넘어간다
+  get() { try { return Number(localStorage.getItem("board_floor")) || 0; } catch { return 0; } },
+  set(v) { try { localStorage.setItem("board_floor", v); } catch { /* 무시 */ } },
+};
+
+let events = [];          // 지금까지 받은 기록 (오래된 것부터)
+let last = 0;             // 마지막으로 받은 기록 번호
+let floor = store.get();  // 이 번호보다 뒤의 기록만 보여 준다 ('지금부터 보기')
+let pick = "";            // 고른 실습 ("" = 전체)
+
+// 시계 읽기 기록을 모델 × 해상도로 모은다. 돌려주는 값: { cols: [해상도...], rows: Map(모델 → Map(해상도 → [맞힌 수, 전체])) }
+function clockTable(list) {
+  const rows = new Map(), cols = new Set();
+  for (const e of list) {
+    if (e.task !== "시계 읽기" || !/^(정답|오답)/.test(e.verdict)) continue;
+    const px = (e.cond.match(/(\d+)px/) || [])[1];
+    const col = px ? px + "px" : "내 사진";
+    cols.add(col);
+    const row = rows.get(e.model) || rows.set(e.model, new Map()).get(e.model);
+    const cell = row.get(col) || row.set(col, [0, 0]).get(col);
+    cell[0] += e.verdict.startsWith("정답"); cell[1]++;
+  }
+  const order = [...cols].sort((a, b) => (parseInt(b) || -1) - (parseInt(a) || -1));     // 큰 해상도부터, '내 사진'은 맨 뒤
+  return { cols: order, rows };
+}
+
+function draw(freshIds = new Set()) {
+  const shown = events.filter((e) => e.id > floor);
+  const count = (task) => shown.filter((e) => e.task === task).length;
+
+  // 머리 숫자
+  $("nEvents").textContent = shown.length;
+  $("nNick").textContent = new Set(shown.map((e) => e.nick).filter(Boolean)).size;
+  const clock = clockTable(shown);
+  let ok = 0, all = 0;
+  for (const row of clock.rows.values()) for (const [a, b] of row.values()) { ok += a; all += b; }
+  $("nClock").textContent = all ? Math.round((ok / all) * 100) + "%" : "-";
+  $("showAll").hidden = !floor;
+
+  // 실습 고르기
+  $("chips").replaceChildren(...[["", "전체", shown.length], ...TASKS.map((t) => [t, t, count(t)])].map(([value, name, n]) => {
+    const b = el("button", "", name);
+    b.type = "button";
+    b.setAttribute("aria-pressed", pick === value);
+    b.append(el("span", "n", n));
+    b.onclick = () => { pick = value; draw(); };
+    return b;
+  }));
+
+  // 실습별 기록 수
+  const max = Math.max(1, ...TASKS.map(count));
+  $("byTask").replaceChildren(...TASKS.flatMap((t) => {
+    const track = el("div", "track"), fill = el("div", "fill");
+    fill.style.width = (count(t) / max) * 100 + "%";
+    if (!count(t)) fill.style.visibility = "hidden";
+    track.append(fill);
+    return [el("span", "", t), track, el("span", "num", count(t))];
+  }));
+
+  // 시계 읽기 정답표
+  if (!clock.rows.size) $("clock").replaceChildren(el("p", "hint", "아직 시계 읽기 기록이 없습니다."));
+  else {
+    const table = el("table"), head = el("tr");
+    head.append(el("th"), ...clock.cols.map((c) => el("th", "", c)));
+    table.append(head);
+    for (const [model, row] of clock.rows) {
+      const tr = el("tr"), th = el("th", "", shortName(model));
+      th.scope = "row";
+      tr.append(th, ...clock.cols.map((c) => {
+        const cell = row.get(c);
+        if (!cell) return el("td", "none", "·");
+        const td = el("td", "", `${cell[0]} / ${cell[1]}`), rate = cell[0] / cell[1];
+        td.style.background = `rgba(15, 118, 110, ${0.08 + rate * 0.34})`;     // 많이 맞힐수록 진한 청록
+        td.append(el("small", "", Math.round(rate * 100) + "%"));
+        return td;
+      }));
+      table.append(tr);
+    }
+    $("clock").replaceChildren(table);
+  }
+
+  // 올라온 기록: 최근 것부터 80건
+  const list = shown.filter((e) => !pick || e.task === pick).slice(-80).reverse();
+  $("empty").hidden = list.length > 0;
+  $("feed").replaceChildren(...list.map((e) => {
+    const li = el("li", "card" + (freshIds.has(e.id) ? " new" : "")), head = el("div", "head");
+    const time = el("time", "", new Date(e.at).toLocaleTimeString("ko-KR", { hour12: false }));
+    head.append(el("span", "tag", e.task), el("span", "nick", e.nick || "별명 없음"), el("span", "", shortName(e.model)), time);
+    const ans = el("p", "ans", e.answer || "(답 없음)");
+    if (e.truth) ans.append(el("span", "truth", "정답 " + e.truth));
+    li.append(head, el("p", "cond", e.cond), ans);
+    if (e.verdict) li.append(el("span", "badge" + (e.verdict.startsWith("정답") ? " good" : /^(오답|형식 오류)/.test(e.verdict) ? " bad" : ""), e.verdict));
+    return li;
+  }));
+}
+
+// 2.5초마다 새 기록을 받아 온다.
+async function poll() {
+  try {
+    const { events: fresh } = await (await fetch(`${BOARD}/feed?after=${last}`, { cache: "no-store" })).json();
+    const first = last === 0;
+    if (fresh.length) {
+      events.push(...fresh);
+      last = fresh[fresh.length - 1].id;
+    }
+    if (fresh.length || first) draw(first ? new Set() : new Set(fresh.map((e) => e.id)));
+    $("state").textContent = "실시간으로 받는 중";
+    $("state").classList.remove("off");
+  } catch {
+    $("state").textContent = "연결이 끊겼습니다. 다시 시도하는 중";
+    $("state").classList.add("off");
+  }
+  setTimeout(poll, 2500);
+}
+
+$("fromNow").onclick = () => { floor = last; store.set(floor); draw(); };
+$("showAll").onclick = () => { floor = 0; store.set(0); draw(); };
+
+// 자가 점검: 주소 끝에 #selftest 를 붙여 열면 정답표 계산을 확인한다.
+if (location.hash === "#selftest") {
+  const t = clockTable([
+    { task: "시계 읽기", cond: "보통 · 720px", model: "a/m1", verdict: "정답" },
+    { task: "시계 읽기", cond: "보통 · 64px", model: "a/m1", verdict: "오답 (3분 차이)" },
+    { task: "시계 읽기", cond: "보통 · 64px", model: "a/m1", verdict: "정답" },
+    { task: "시계 읽기", cond: "내 사진", model: "b/m2", verdict: "정답" },
+    { task: "시계 읽기", cond: "보통 · 64px", model: "a/m1", verdict: "오류" },
+    { task: "개수 세기", cond: "x 64px", model: "a/m1", verdict: "정답" },
+  ]);
+  const got = JSON.stringify([t.cols, [...t.rows].map(([m, r]) => [m, [...r]])]);
+  const want = JSON.stringify([["720px", "64px", "내 사진"], [["a/m1", [["720px", [1, 1]], ["64px", [1, 2]]]], ["b/m2", [["내 사진", [1, 1]]]]]]);
+  document.title = got === want ? "자가 점검 통과" : "자가 점검 실패";
+  console.assert(got === want, got);
+}
+
+draw();
+poll();
+</script>
+</body>
+</html>

@@ -272,6 +272,19 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
       <div class="field"><label for="model2">비교 모델 (선택)</label><select id="model2"></select></div>
     </div>
   </section>
+  <section class="setrow" aria-labelledby="shareTitle">
+    <div>
+      <label class="setname" id="shareTitle" for="nick"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8.5" r="3"/><circle cx="17" cy="9.5" r="2.4"/><path d="M2.8 19c.6-3.2 2.8-5 5.7-5s5.1 1.8 5.7 5M15.2 14.3c2.9-.3 5.2 1.3 5.9 4.2"/></svg>함께 보기</label>
+      <p class="hint">실습 결과를 연수 화면에 모아서 함께 봅니다.</p>
+    </div>
+    <div>
+      <div class="row">
+        <input id="nick" class="grow" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="화면에 보일 별명 (비워도 됩니다)">
+        <label class="check"><input type="checkbox" id="shareOn" checked> 내 실습 결과 공유하기</label>
+      </div>
+      <p class="hint">실습할 때마다 질문, 모델 이름, 모델의 답이 <a href="board.html" target="_blank" rel="noopener">함께 보는 화면</a>에 올라갑니다. API 키와 사진은 보내지 않습니다. 이름이나 개인정보는 적지 마세요.</p>
+    </div>
+  </section>
 </div>
 <p class="hint">모델 이름 옆 금액은 글 조각(토큰) 100만 개를 읽을 때 / 쓸 때 드는 값(달러)입니다. 비교 모델을 고르면 두 모델에게 함께 묻고, 답을 나란히 보여 줍니다.</p>
 
@@ -511,6 +524,7 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
    ============================================================ */
 const BASE = "https://apis.opengateway.ai/v1";     // OpenGateway 주소 (OpenAI 호환 API)
 const KEY_NAME = "llm_lab_api_key";                // 키를 브라우저에 기억할 때 쓰는 이름
+const BOARD = "https://llm-board.feelgom.dev";     // 함께 보는 화면(board.html)의 저장소. 코드는 worker 폴더에 있다.
 const DEFAULT_MODEL = "qwen/qwen4-35b-a3b";
 const DEFAULT_CAP = 4000;                          // 출력 토큰 상한. 추론형 모델은 이 값이 작으면 빈 답을 준다.
 const NO_KEY = "API 키를 먼저 입력해 주세요. (페이지 맨 위)";
@@ -1172,6 +1186,15 @@ function newEntry(task, cond, model, truth = "") {
 function addLog(entry) {
   log.push(entry);
   renderLog();
+  share(entry);
+}
+
+// 기록 한 건을 함께 보는 화면으로 보낸다. 글자만 보내고 API 키와 사진은 보내지 않는다. 실패해도 실습은 그대로 된다.
+function share(entry) {
+  if (!$("#shareOn").checked || entry.verdict === "오류") return;
+  const { task, cond, model, truth, answer, verdict, sec, cost, calls } = entry;
+  const body = JSON.stringify({ nick: $("#nick").value.trim(), task, cond, model, truth, answer, verdict, sec, cost, calls });
+  fetch(BOARD + "/log", { method: "POST", keepalive: true, body }).catch(() => {});
 }
 
 // 기록표를 새로 그린다. 가장 최근 기록이 맨 위에 온다.
