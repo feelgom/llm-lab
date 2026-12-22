@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>설문 결과 | AI 실습실</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
+<style>
+/* 색과 글꼴은 설문 페이지(survey.html)와 같다. 노랑은 꾸밈에만 쓰고, 막대는 청록 하나만 쓴다. */
+:root { --ink: #16181D; --muted: #5B6470; --line: #E3E5E9; --edge: #8B919B; --wash: #F3F4F6; --good: #0F766E; --bad: #B42318; --hi: #FFDF5E; --paper: #FBFAF6; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: #fff; color: var(--ink);
+  font: 17px/1.6 "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
+}
+.in { max-width: 780px; margin: 0 auto; padding: 0 24px; }
+header.top {
+  background:
+    linear-gradient(rgba(22, 24, 29, .055) 1px, transparent 1px) center top / 24px 24px,
+    linear-gradient(90deg, rgba(22, 24, 29, .055) 1px, transparent 1px) center top / 24px 24px,
+    var(--paper);
+  border-bottom: 1px solid var(--ink);
+}
+.crumb { margin: 0; padding-top: 16px; color: var(--muted); font-size: 14.5px; }
+.crumb a { color: inherit; }
+.crumb span { margin: 0 6px; color: var(--edge); }
+.hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 10px 0 20px; }
+h1 { margin: 0 0 6px; font-size: clamp(34px, 6vw, 48px); font-weight: 800; line-height: 1.1; letter-spacing: -.035em; }
+.mark { background: linear-gradient(transparent 58%, var(--hi) 58%); padding: 0 .06em; }
+.lead { margin: 0; color: var(--muted); }
+.art { width: 190px; flex: none; color: var(--ink); }
+.art .y { fill: var(--hi); }
+
+button {
+  font: inherit; font-weight: 700; color: #fff; background: var(--ink); border: 0; border-radius: 10px; padding: 11px 22px; cursor: pointer;
+}
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible { outline: 3px solid var(--hi); outline-offset: 2px; }
+button.plain { padding: 0; background: none; color: var(--muted); font-weight: 500; font-size: 15px; text-decoration: underline; }
+
+/* 잠금 칸과 메일 주소 칸: 문항과 구분되게 옅은 바탕에 따로 둔다 */
+.block { margin: 26px 0 0; padding: 18px 20px 20px; background: var(--wash); border-radius: 12px; }
+.block h2, .block label[for] { display: block; margin: 0; font-size: 19px; font-weight: 700; }
+.block p { margin: 4px 0 12px; color: var(--muted); font-size: 15.5px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#key { flex: 1; min-width: 200px; max-width: 420px; padding: 10px 12px; font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--edge); border-radius: 10px; }
+#key:focus-visible { outline: 3px solid var(--hi); outline-offset: 1px; }
+.check { display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; color: var(--muted); font-size: 15.5px; }
+.check input { width: 17px; height: 17px; margin: 0; accent-color: var(--ink); }
+#error { margin: 10px 0 0; color: var(--bad); font-weight: 600; }
+
+.sum { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 18px; margin: 22px 0 0; }
+.sum p { margin: 0; color: var(--muted); font-size: 15.5px; }
+.q { margin: 24px 0 0; padding: 0 0 24px; border-bottom: 1px solid var(--line); }
+.q h2 { display: flex; align-items: flex-start; gap: 12px; margin: 0; font-size: 19px; font-weight: 700; line-height: 1.4; }
+.no {   /* 문항 번호를 적은 노란 네모 */
+  display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-top: -1px; background: var(--hi); border-radius: 8px;
+  font: 700 15px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.opt { margin-left: 8px; color: var(--muted); font-size: 14.5px; font-weight: 500; white-space: nowrap; }
+.none { margin: 12px 0 0 42px; color: var(--muted); }
+/* 막대: 그 문항에 답한 사람 가운데 몇 명이 골랐는지. 이름, 막대, 숫자를 한 줄에 둔다. */
+.bars, .texts { list-style: none; margin: 14px 0 0 42px; padding: 0; display: grid; gap: 8px; }
+.bars li { display: grid; grid-template-columns: minmax(96px, 200px) minmax(60px, 1fr) 82px; align-items: center; gap: 12px; font-size: 16px; line-height: 1.35; }
+.bars li.zero { color: var(--muted); }
+.track { height: 14px; background: var(--wash); border-radius: 4px; overflow: hidden; }
+.fill { display: block; height: 100%; background: var(--good); border-radius: 0 4px 4px 0; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.num small { margin-left: 6px; color: var(--muted); font-size: 14px; }
+.texts li { padding: 10px 14px; background: var(--wash); border-radius: 10px; white-space: pre-wrap; }
+#mails { margin: 0 0 14px; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 10px; font: 15px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; }
+#results { padding-bottom: 70px; }
+@media (max-width: 600px) {
+  .art { display: none; }
+  .bars, .texts, .none { margin-left: 0; }
+  .bars li { grid-template-columns: 1fr 82px; }
+  .bars .name { grid-column: 1 / -1; }
+}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="in">
+  <p class="crumb"><a href="./">AI 실습실</a><span aria-hidden="true">/</span><a href="survey.html">연수 설문</a><span aria-hidden="true">/</span>결과</p>
+  <div class="hero">
+    <div>
+      <h1>설문 <span class="mark">결과</span></h1>
+      <p class="lead">「AI는 어떻게 읽고, 보고, 틀릴까?」 연수 설문에 들어온 답을 모아 봅니다.</p>
+    </div>
+    <!-- 꾸밈 그림: 답을 센 막대 세 줄 -->
+    <svg class="art" viewBox="0 0 190 84" aria-hidden="true">
+      <g fill="#fff" stroke="currentColor" stroke-width="1.5">
+        <rect x="1" y="5" width="188" height="18" rx="5"/><rect class="y" x="1" y="5" width="150" height="18" rx="5"/>
+        <rect x="1" y="33" width="188" height="18" rx="5"/><rect class="y" x="1" y="33" width="92" height="18" rx="5"/>
+        <rect x="1" y="61" width="188" height="18" rx="5"/><rect class="y" x="1" y="61" width="38" height="18" rx="5"/>
+      </g>
+    </svg>
+  </div>
+</div></header>
+
+<main class="in">
+  <form id="gate" class="block">
+    <label for="key">비밀번호</label>
+    <p>설문 답과 메일 주소는 강연자만 볼 수 있게 잠가 두었습니다.</p>
+    <div class="row">
+      <input type="password" id="key" autocomplete="current-password" spellcheck="false" required>
+      <button type="submit" id="open">결과 열기</button>
+    </div>
+    <label class="check"><input type="checkbox" id="remember"> 이 브라우저에 기억하기</label>
+    <p id="error" role="alert"></p>
+  </form>
+
+  <section id="results" hidden>
+    <div class="sum">
+      <p id="summary" role="status"></p>
+      <button type="button" class="plain" id="reload">다시 불러오기</button>
+    </div>
+    <div id="questions"></div>
+    <div class="block">
+      <h2>자료를 받을 메일 주소 <span class="opt" id="mailCount"></span></h2>
+      <p>설문 답과 따로 저장한 주소입니다. 어떤 답을 쓴 분의 주소인지는 알 수 없습니다.</p>
+      <pre id="mails"></pre>
+      <button type="button" id="copy">주소 모두 복사</button>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const BOARD = "https://llm-board.feelgom.dev";     // 답을 모아 둔 곳. 코드는 worker 폴더에 있다.
+const SAVED = "results_key";                       // 이 브라우저에 비밀번호를 기억할 때 쓰는 이름
+const FAIL = "불러오지 못했습니다. 잠시 뒤에 다시 해 주세요.";
+
+// ponytail: 문항 목록은 survey.html의 것을 그대로 한 번 더 적었다. 설문을 받는 동안 설문 페이지를 건드리지 않으려는 것이다.
+// 문항을 고치면 두 파일을 함께 고친다. 주소 끝에 #selftest 를 붙여 열면 둘이 같은지 확인한다.
+const QUESTIONS = [
+  { key: "q1", kind: "one", must: true, title: "오늘 연수는 전반적으로 어떠셨나요?", options: ["매우 아쉬웠다", "아쉬웠다", "보통", "좋았다", "매우 좋았다"] },
+  { key: "q2", kind: "one", must: true, title: "내용의 난이도는 어땠나요?", options: ["너무 쉬웠다", "조금 쉬웠다", "알맞았다", "조금 어려웠다", "너무 어려웠다"] },
+  { key: "q3", kind: "one", must: true, title: "수업에 써 볼 만한 내용이 있었나요?", options: ["전혀 없었다", "별로 없었다", "보통", "조금 있었다", "많이 있었다"] },
+  { key: "q4", kind: "pick", title: "실습 시간은 어땠나요?", options: [["short", "부족했다"], ["ok", "알맞았다"], ["long", "길었다"], ["none", "실습을 하지 못했다"]] },
+  { key: "q5", kind: "many", title: "도움이 된 부분을 모두 골라 주세요.", options: [
+    ["read", "LLM이 글을 읽는 방법"], ["readfail", "글을 읽다가 틀리는 곳"], ["see", "LLM이 사진을 보는 방법"], ["seefail", "사진을 보다가 틀리는 곳"],
+    ["class", "교실에서 쓰는 방법"], ["lab", "직접 해 본 실습"], ["board", "함께 보는 화면"],
+  ] },
+  { key: "t1", kind: "text", title: "가장 기억에 남는 것을 한 가지만 적어 주세요." },
+  { key: "t2", kind: "text", title: "아쉬웠던 점이나 더 다뤘으면 하는 내용이 있다면 적어 주세요." },
+];
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== "") e.textContent = text; return e; };
+const store = {     // localStorage는 막혀 있을 수 있으므로 실패해도 넘어간다
+  get() { try { return localStorage.getItem(SAVED) || ""; } catch { return ""; } },
+  set(v) { try { v ? localStorage.setItem(SAVED, v) : localStorage.removeItem(SAVED); } catch { /* 무시 */ } },
+};
+
+// 한 문항의 답을 센다. n은 그 문항에 답한 사람 수. 고르는 문항은 rows [보기, 고른 사람 수], 쓰는 문항은 texts.
+function tally(q, answers) {
+  const got = answers.map((a) => a[q.key]).filter((v) => v !== undefined && v !== "");
+  if (q.kind === "text") return { n: got.length, texts: got.map(String) };
+  const picked = got.flat().map(String);
+  const rows = q.options.map((option, j) => {
+    const [value, name] = q.kind === "one" ? [j + 1, option] : option;
+    return [name, picked.filter((v) => v === String(value)).length];
+  });
+  return { n: got.length, rows };
+}
+
+function draw({ answers, mails }) {
+  $("questions").replaceChildren(...QUESTIONS.map((q, i) => {
+    const t = tally(q, answers), box = el("section", "q"), head = el("h2"), title = el("span", "", q.title);
+    title.append(el("span", "opt", `${t.n}명 답함`));
+    head.append(el("span", "no", i + 1), title);
+    box.append(head);
+    if (!t.n) {
+      box.append(el("p", "none", "아직 답이 없습니다."));
+    } else if (q.kind === "text") {
+      const list = el("ul", "texts");
+      list.append(...t.texts.map((text) => el("li", "", text)));
+      box.append(list);
+    } else {
+      const list = el("ul", "bars");
+      for (const [name, count] of t.rows) {
+        const percent = Math.round(count / t.n * 100);
+        const row = el("li", count ? "" : "zero"), track = el("span", "track"), fill = el("span", "fill"), num = el("span", "num", `${count}명`);
+        fill.style.width = percent + "%";
+        track.append(fill);
+        num.append(el("small", "", percent + "%"));
+        row.title = `${name}: ${t.n}명 가운데 ${count}명 (${percent}%)`;
+        row.append(el("span", "name", name), track, num);
+        list.append(row);
+      }
+      box.append(list);
+    }
+    return box;
+  }));
+  $("mailCount").textContent = `${mails.length}건`;
+  $("mails").textContent = mails.join("\n") || "아직 남긴 주소가 없습니다.";
+  $("copy").hidden = !mails.length;
+  $("copy").onclick = async () => {
+    await navigator.clipboard.writeText(mails.join(", "));
+    $("copy").textContent = "복사됨";
+    setTimeout(() => { $("copy").textContent = "주소 모두 복사"; }, 1500);
+  };
+  const time = new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+  $("summary").textContent = `답 ${answers.length}건, 메일 주소 ${mails.length}건. ${time}에 불러왔습니다.`;
+}
+
+// 비밀번호를 보내 결과를 받아 온다. 틀리면 기억해 둔 것을 지우고 잠금 칸으로 돌아간다.
+async function load(key) {
+  let problem = "";
+  $("open").disabled = $("reload").disabled = true;
+  try {
+    const response = await fetch(BOARD + "/results", { method: "POST", body: JSON.stringify({ key }) });
+    if (response.status === 401) problem = "비밀번호가 맞지 않습니다.";
+    else if (!response.ok) problem = FAIL;
+    else draw(await response.json());
+  } catch {
+    problem = FAIL;
+  }
+  $("open").disabled = $("reload").disabled = false;
+  if (problem.startsWith("비밀번호")) store.set("");
+  else if (!problem && $("remember").checked) store.set(key);
+  $("error").textContent = problem;
+  $("gate").hidden = !problem;
+  $("results").hidden = Boolean(problem);
+}
+
+let key = store.get();
+$("remember").checked = Boolean(key);
+$("gate").onsubmit = (e) => { e.preventDefault(); key = $("key").value.trim(); load(key); };
+$("reload").onclick = () => load(key);
+if (key) load(key);
+
+// 자가 점검: 주소 끝에 #selftest 를 붙여 열면 답 세기와, 문항 목록이 survey.html과 같은지를 확인한다.
+if (location.hash === "#selftest") {
+  const answers = [{ q1: 5, q4: "ok", q5: ["read", "lab"], t1: "시계" }, { q1: 4, q5: ["read"] }, { q1: 5, t1: "" }];
+  const got = JSON.stringify([tally(QUESTIONS[0], answers), tally(QUESTIONS[3], answers), tally(QUESTIONS[4], answers).rows.filter((r) => r[1]), tally(QUESTIONS[5], answers)]);
+  const want = JSON.stringify([
+    { n: 3, rows: [["매우 아쉬웠다", 0], ["아쉬웠다", 0], ["보통", 0], ["좋았다", 1], ["매우 좋았다", 2]] },
+    { n: 1, rows: [["부족했다", 0], ["알맞았다", 1], ["길었다", 0], ["실습을 하지 못했다", 0]] },
+    [["LLM이 글을 읽는 방법", 2], ["직접 해 본 실습", 1]],
+    { n: 1, texts: ["시계"] },
+  ]);
+  console.assert(got === want, got);
+  const list = (page) => page.match(/const QUESTIONS = \[[\s\S]*?\n\];/)[0];
+  Promise.all(["survey.html", "results.html"].map((name) => fetch(name).then((r) => r.text()))).then(([a, b]) => {
+    const same = list(a) === list(b);
+    console.assert(same, "문항 목록이 survey.html과 다릅니다");
+    document.title = got === want && same ? "자가 점검 통과" : "자가 점검 실패";
+  });
+}
+</script>
+</body>
+</html>

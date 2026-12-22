@@ -1,6 +1,7 @@
 // 실습 페이지(index.html)가 보낸 기록을 모아 두었다가 함께 보는 화면(board.html)에 돌려준다.
 // 받는 것은 질문, 모델의 답, 모델에 보낸 그림(줄인 것)이다. API 키는 실습 페이지가 보내지 않는다.
 // 익명 설문(survey.html)의 답과, 자료를 받을 메일 주소도 여기서 받는다. 둘은 서로 다른 표에 따로 적는다.
+// 설문 결과(results.html)는 비밀번호(RESULTS_KEY, wrangler secret)를 보낸 사람에게만 돌려준다.
 const ORIGIN = "https://llm-lab.feelgom.dev";
 const CAPS = { nick: 12, task: 20, cond: 300, model: 60, truth: 40, answer: 600, verdict: 80 };   // 칸마다 받는 글자 수 상한
 const IMG = /^data:(image\/(?:png|jpeg));base64,([A-Za-z0-9+/=]+)$/;      // 그림은 PNG, JPEG만 받는다
@@ -88,6 +89,20 @@ export default {
       if (n >= 500) return json({ error: "busy" }, 429);
       await env.DB.prepare("INSERT OR IGNORE INTO mail (email) VALUES (?)").bind(email).run();
       return json({ ok: true });
+    }
+
+    // 설문 결과 돌려주기. 비밀번호가 맞을 때만 답과 메일 주소를 준다. 둘은 여기서도 따로 주고, 주소는 글자 순으로만 준다.
+    if (request.method === "POST" && url.pathname === "/results") {
+      const [body, refused] = await readPost(request, 200);
+      if (refused) return refused;
+      // ponytail: 비밀번호가 길고 무작위라서 틀린 횟수는 세지 않는다. 사람이 지은 짧은 비밀번호로 바꾸려면 횟수 제한을 넣는다.
+      const enc = new TextEncoder(), got = enc.encode(String(body?.key ?? "")), want = enc.encode(env.RESULTS_KEY || "");
+      if (!want.length || got.length !== want.length || !crypto.subtle.timingSafeEqual(got, want)) return json({ error: "key" }, 401);
+      const [answers, mails] = await env.DB.batch([
+        env.DB.prepare("SELECT data FROM survey ORDER BY id"),
+        env.DB.prepare("SELECT email FROM mail ORDER BY email"),
+      ]);
+      return json({ answers: answers.results.map((r) => JSON.parse(r.data)), mails: mails.results.map((r) => r.email) });
     }
 
     // 저장소 주소를 그냥 열면 함께 보는 화면으로 보낸다.
