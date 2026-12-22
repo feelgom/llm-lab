@@ -36,6 +36,9 @@ export default {
       return json({ events: results.reverse() });
     }
 
+    // 저장소 주소를 그냥 열면 함께 보는 화면으로 보낸다.
+    if (request.method === "GET" && url.pathname === "/") return Response.redirect(ORIGIN + "/board.html", 302);
+
     return json({ error: "not found" }, 404);
   },
 };
