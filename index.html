@@ -290,7 +290,7 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
 <section class="panel"role="tabpanel" id="panel-next" aria-labelledby="tab-next">
   <h2><span class="step" aria-hidden="true">1</span>다음 말 이어 쓰기</h2>
   <p class="lead">AI는 답을 한 조각씩 이어 붙여 만듭니다. 같은 문장을 여러 번 이어 쓰게 하고, 첫 마디가 어떻게 갈리는지 봅니다.</p>
-  <p class="hint">AI 속의 확률을 직접 들여다보는 것은 아닙니다. 여러 번 물어서 어림하는 실험입니다. 풀이를 길게 쓰는 모델은 빈 답이 나올 수 있으니 이 탭에서는 claude-haiku-5-5를 권합니다.</p>
+  <p class="hint">AI 속의 확률을 직접 들여다보는 것은 아닙니다. 여러 번 물어서 어림하는 실험입니다. 풀이를 길게 쓰는 모델은 빈 답이 나올 수 있으니 이 탭에서는 qwen4-35b-a3b나 claude-haiku-5-5를 권합니다.</p>
   <div class="grid2">
     <div><label for="nextA">문장 A</label><textarea id="nextA" rows="2">오늘은 비가 와서</textarea></div>
     <div><label for="nextB">문장 B</label><textarea id="nextB" rows="2">오늘은 비가 와서 운동장이 젖었다. 체육 수업은</textarea></div>
@@ -511,15 +511,17 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
    ============================================================ */
 const BASE = "https://apis.opengateway.ai/v1";     // OpenGateway 주소 (OpenAI 호환 API)
 const KEY_NAME = "llm_lab_api_key";                // 키를 브라우저에 기억할 때 쓰는 이름
-const DEFAULT_MODEL = "anthropic/claude-haiku-5-5";
+const DEFAULT_MODEL = "qwen/qwen4-35b-a3b";
 const DEFAULT_CAP = 4000;                          // 출력 토큰 상한. 추론형 모델은 이 값이 작으면 빈 답을 준다.
 const NO_KEY = "API 키를 먼저 입력해 주세요. (페이지 맨 위)";
 
 // 모델 목록. chat: Chat Completions를 지원하는가(아니면 Responses로 호출), inP/outP: 100만 토큰당 입력/출력 가격(달러).
 // 페이지를 열 때 /v1/models 응답으로 chat과 가격을 새로 채운다. 실패하면 이 표를 그대로 쓴다.
 // 이 표에 없는 모델은 이 페이지에서 부를 수 없다. 값이 싼 모델만 넣어 두었다.
+// quick: 풀이(추론)를 끄는 옵션 reasoning_effort: "none"을 받는 모델. 짧은 답만 필요한 '이어 쓰기'에서 쓴다.
 const MODEL_GROUPS = [
   ["싼 모델 (실습 권장)", [
+    { id: "qwen/qwen4-35b-a3b", chat: true, inP: 0.06, outP: 0.36, quick: true },
     { id: "anthropic/claude-haiku-5-5", chat: true, inP: 0.1, outP: 0.5 },
     { id: "openai/gpt-6-luna", chat: true, inP: 0.1, outP: 0.5 },
   ]],
@@ -765,11 +767,13 @@ async function api(path, body) {
 }
 
 // 모델이 지원하는 엔드포인트에 맞춰 [경로, 요청 본문]을 만든다. image는 data URL(없으면 null).
-function buildRequest(model, prompt, image, cap) {
+function buildRequest(model, prompt, image, cap, quick) {
   if (MODELS[model].chat) {
     const parts = [{ type: "text", text: prompt }];
     if (image) parts.push({ type: "image_url", image_url: { url: image } });
-    return ["/chat/completions", { model, max_completion_tokens: cap, messages: [{ role: "user", content: parts }] }];
+    const body = { model, max_completion_tokens: cap, messages: [{ role: "user", content: parts }] };
+    if (quick && MODELS[model].quick) body.reasoning_effort = "none";     // 풀이를 쓰느라 답이 비는 것을 막는다
+    return ["/chat/completions", body];
   }
   const parts = [{ type: "input_text", text: prompt }];
   if (image) parts.push({ type: "input_image", image_url: image });
@@ -789,8 +793,8 @@ function parseResponse(json) {
 }
 
 // 모델을 한 번 호출한다. 돌려주는 값: { text 답변, tin 입력 토큰, tout 출력 토큰, sec 걸린 시간, cost 예상 비용(달러) }
-async function callModel(model, prompt, image = null, cap = DEFAULT_CAP) {
-  const [path, body] = buildRequest(model, prompt, image, cap);
+async function callModel(model, prompt, image = null, cap = DEFAULT_CAP, quick = false) {
+  const [path, body] = buildRequest(model, prompt, image, cap, quick);
   const start = performance.now();
   const result = parseResponse(await api(path, body));
   result.sec = (performance.now() - start) / 1000;
@@ -1318,7 +1322,7 @@ $("#nextRun").onclick = () => guard($("#nextRun"), async () => {
   const one = (g) => async () => {
     if (stop) return;
     try {
-      const r = await callModel(g.model, NEXT_PROMPT + g.sentence, null, NEXT_CAP);
+      const r = await callModel(g.model, NEXT_PROMPT + g.sentence, null, NEXT_CAP, true);
       const word = firstWord(r.text, g.sentence);
       g.counts.set(word, (g.counts.get(word) || 0) + 1);
       g.raw.append(el("li", "", r.text.trim() || "(빈 답)"));
