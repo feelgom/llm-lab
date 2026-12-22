@@ -15,9 +15,8 @@
   --line: #E3E5E9;    /* 구분선 */
   --edge: #8B919B;    /* 입력칸 테두리 (흰 바탕과 명도 대비 3:1 이상) */
   --wash: #F3F4F6;    /* 옅은 바탕 */
-  --good: #0F766E;    /* 맞음, 연결됨, 첫째 막대 */
+  --good: #0F766E;    /* 맞음, 연결됨, 막대 */
   --bad: #B42318;     /* 오류, 틀림 */
-  --blue: #2A4FA0;    /* 둘째 막대 */
   --hi: #FFDF5E;      /* 형광펜 노랑: 꾸밈에만 쓰고, 글자색으로는 쓰지 않는다 */
   --paper: #FBFAF6;   /* 머리 부분의 종이 바탕 */
 }
@@ -174,7 +173,6 @@ summary { cursor: pointer; font-size: 15px; font-weight: 600; }
 .bar-label { font-weight: 600; text-align: right; }
 .bar-track { height: 16px; background: var(--wash); border-radius: 3px; overflow: hidden; }
 .bar { display: block; height: 100%; min-width: 2px; background: var(--good); border-radius: 3px; }
-.bar.blue { background: var(--blue); }
 
 /* ---------- 표 (위아래 굵은 줄, 사이는 가는 줄) ---------- */
 .tablewrap { overflow-x: auto; border-top: 2px solid var(--ink); }
@@ -290,16 +288,14 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
 <section class="panel"role="tabpanel" id="panel-next" aria-labelledby="tab-next">
   <h2><span class="step" aria-hidden="true">1</span>다음 말 이어 쓰기</h2>
   <p class="lead">AI는 답을 한 조각씩 이어 붙여 만듭니다. 같은 문장을 여러 번 이어 쓰게 하고, 첫 마디가 어떻게 갈리는지 봅니다.</p>
-  <p class="hint">AI 속의 확률을 직접 들여다보는 것은 아닙니다. 여러 번 물어서 어림하는 실험입니다.</p>
-  <div class="grid2">
-    <div><label for="nextA">문장 A</label><textarea id="nextA" rows="2">오늘은 비가 와서</textarea></div>
-    <div><label for="nextB">문장 B</label><textarea id="nextB" rows="2">오늘은 비가 와서 운동장이 젖었다. 체육 수업은</textarea></div>
-  </div>
+  <p class="hint">AI 속의 확률을 직접 들여다보는 것은 아닙니다. 여러 번 물어서 어림하는 실험입니다. 문장을 바꿔서 다시 실행하면 결과가 차례로 쌓여서 서로 견줄 수 있습니다.</p>
+  <label for="nextText">문장 (앞부분만 적습니다)</label>
+  <textarea id="nextText" rows="2">오늘은 비가 와서</textarea>
   <div class="row modelpick" role="group" aria-label="모델 고르기"></div>
   <div class="row">
     <label for="nextN">반복 횟수</label>
     <select id="nextN"><option>10</option><option selected>20</option><option>30</option></select>
-    <button type="button" class="primary" id="nextRun">각 20번 이어 쓰기</button>
+    <button type="button" class="primary" id="nextRun">20번 이어 쓰기</button>
     <span class="hint" id="nextNote"></span>
   </div>
   <div id="nextOut" aria-live="polite"></div>
@@ -1293,12 +1289,12 @@ function firstWord(text, sentence) {
 }
 
 // 낱말별 횟수를 가로 막대그래프로 그린다. total은 전체 시도 횟수(막대 길이의 기준).
-function drawBars(box, counts, total, tone) {
+function drawBars(box, counts, total) {
   const rows = [...counts].sort((a, b) => b[1] - a[1]);
   const shown = rows.slice(0, 8), rest = rows.slice(8);
   if (rest.length) shown.push([`그 밖 ${rest.length}가지`, rest.reduce((sum, r) => sum + r[1], 0)]);
   box.replaceChildren(...shown.map(([word, n]) => {
-    const row = el("div", "bar-row"), track = el("span", "bar-track"), bar = el("span", "bar " + tone);
+    const row = el("div", "bar-row"), track = el("span", "bar-track"), bar = el("span", "bar");
     bar.style.width = `${(n / total) * 100}%`;
     track.append(bar);
     row.append(el("span", "bar-label", word), track, el("span", "", `${n}번`));
@@ -1308,67 +1304,55 @@ function drawBars(box, counts, total, tone) {
 
 function updateNextNote() {
   const n = Number($("#nextN").value);
-  $("#nextRun").textContent = `각 ${n}번 이어 쓰기`;
-  $("#nextNote").textContent = `문장 2개 × ${n}번 = 호출 ${2 * n}회`;
+  $("#nextRun").textContent = `${n}번 이어 쓰기`;
+  $("#nextNote").textContent = `호출 ${n}회`;
 }
 $("#nextN").addEventListener("change", updateNextNote);
 
 $("#nextRun").onclick = () => guard($("#nextRun"), async () => {
-  const box = $("#nextOut"), n = Number($("#nextN").value);
+  const box = $("#nextOut"), n = Number($("#nextN").value), sentence = $("#nextText").value.trim();
   if (!apiKey) return showError(box, NO_KEY);
-  const grid = el("div", "cards two");
-  box.replaceChildren(grid);
+  if (!sentence) return showError(box, "문장을 입력해 주세요.");
 
-  // 문장마다 카드 하나를 만든다.
-  const groups = [];
-  for (const [name, selector] of [["A", "#nextA"], ["B", "#nextB"]]) {
-    const sentence = $(selector).value.trim();
-    if (!sentence) continue;
-    const g = {
-      model, name, sentence, counts: new Map(), done: 0, errors: 0, entry: newEntry("이어 쓰기", `문장 ${name} × ${n}번: ${sentence}`, model),
-      bars: el("div"), note: el("p", "meta", `0 / ${n} 완료`), problem: el("p", "error"), raw: el("ol"),
-    };
-    const card = el("article", "result"), fold = el("details");
-    fold.append(el("summary", "", "원문 답 보기"), g.raw);
-    card.append(el("h3", "", `문장 ${name} · ${shortName(model)}`), el("p", "quote", sentence), g.bars, g.note, g.problem, fold);
-    grid.append(card);
-    groups.push(g);
-  }
+  // 결과 카드는 지우지 않고 새것을 맨 앞에 쌓는다. 문장을 바꿔 가며 실행한 결과를 나란히 견줄 수 있다.
+  if (!box.querySelector(".cards")) box.replaceChildren(el("div", "cards two"));
+  const counts = new Map(), entry = newEntry("이어 쓰기", `${n}번 이어 쓰기: ${sentence}`, model);
+  const bars = el("div"), note = el("p", "meta", `0 / ${n} 완료`), problem = el("p", "error"), raw = el("ol");
+  const card = el("article", "result"), fold = el("details");
+  fold.append(el("summary", "", "원문 답 보기"), raw);
+  card.append(el("h3", "", `${shortName(entry.model)} · ${n}번`), el("p", "quote", sentence), bars, note, problem, fold);
+  box.querySelector(".cards").prepend(card);
 
   // 호출 한 번: 답을 받아 첫 어절을 세고 그래프를 다시 그린다.
-  let stop = false;
-  const one = (g) => async () => {
+  let stop = false, done = 0, errors = 0;
+  const one = async () => {
     if (stop) return;
     try {
-      const r = await callModel(g.model, NEXT_PROMPT + g.sentence, null, NEXT_CAP, true);
-      const word = firstWord(r.text, g.sentence);
-      g.counts.set(word, (g.counts.get(word) || 0) + 1);
-      g.raw.append(el("li", "", r.text.trim() || "(빈 답)"));
-      g.entry.tin += r.tin;
-      g.entry.tout += r.tout;
-      g.entry.cost += r.cost;
+      const r = await callModel(entry.model, NEXT_PROMPT + sentence, null, NEXT_CAP, true);
+      const word = firstWord(r.text, sentence);
+      counts.set(word, (counts.get(word) || 0) + 1);
+      raw.append(el("li", "", r.text.trim() || "(빈 답)"));
+      entry.tin += r.tin;
+      entry.tout += r.tout;
+      entry.cost += r.cost;
     } catch (e) {
-      g.errors++;
-      g.problem.textContent = `오류 ${g.errors}건: ${e.message}`;
+      errors++;
+      problem.textContent = `오류 ${errors}건: ${e.message}`;
       if ([401, 402, 403].includes(e.status)) stop = true;       // 키나 잔액 문제면 남은 호출을 멈춘다
     }
-    g.done++;
-    drawBars(g.bars, g.counts, n, g.name === "A" ? "" : "blue");
-    g.note.textContent = `${g.done} / ${n} 완료`;
+    done++;
+    drawBars(bars, counts, n);
+    note.textContent = `${done} / ${n} 완료`;
   };
 
-  // 문장 A와 B가 번갈아 나가도록 줄을 세우고, 한꺼번에 5개까지만 동시에 호출한다.
-  const tasks = [];
-  for (let i = 0; i < n; i++) for (const g of groups) tasks.push(one(g));
+  // 한꺼번에 5개까지만 동시에 호출한다.
   const start = performance.now();
-  await pool(tasks, 5);
+  await pool(Array(n).fill(one), 5);
 
-  // 기록표에는 문장마다 한 줄로 합쳐서 적는다. 함께 보는 화면에는 막대그래프를 그릴 수 있게 8위까지 보낸다.
-  for (const g of groups) {
-    const top = (k) => [...g.counts].sort((a, b) => b[1] - a[1]).slice(0, k).map(([word, c]) => `${word} ${c}번`).join(", ");
-    Object.assign(g.entry, { answer: top(3), verdict: g.errors ? `오류 ${g.errors}건` : "", sec: (performance.now() - start) / 1000, calls: g.done });
-    addLog(g.entry, { answer: top(8) });
-  }
+  // 기록표에는 한 줄로 합쳐서 적는다. 함께 보는 화면에는 막대그래프를 그릴 수 있게 8위까지 보낸다.
+  const top = (k) => [...counts].sort((x, y) => y[1] - x[1]).slice(0, k).map(([word, c]) => `${word} ${c}번`).join(", ");
+  Object.assign(entry, { answer: top(3), verdict: errors ? `오류 ${errors}건` : "", sec: (performance.now() - start) / 1000, calls: done });
+  addLog(entry, { answer: top(8) });
 });
 
 
