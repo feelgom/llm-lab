@@ -83,9 +83,22 @@ td.none { background: none; color: var(--edge); font-weight: 400; }
 .badge { display: inline-block; margin-top: 7px; padding: 2px 10px; border-radius: 999px; font-size: 13.5px; font-weight: 700; background: var(--wash); color: var(--ink); }
 .badge.good { background: #DDF1EE; color: #0B5A54; }
 .badge.bad { background: #FBE4E1; color: #8E1B12; }
+/* 모델에 보낸 그림: 카드 오른쪽에 작게. 누르면 크게 열린다. */
+.body { display: flex; align-items: flex-start; gap: 18px; }
+.txt { flex: 1; min-width: 0; }
+.shot { flex: none; width: 168px; margin-top: 6px; }
+.shot img { display: block; width: 100%; height: auto; max-height: 190px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.shot img.pixel { image-rendering: pixelated; }
+/* 이어 쓰기: 첫 마디가 몇 번, 몇 퍼센트 나왔는지 */
+.words { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 6px 12px; align-items: center; margin: 8px 0 2px; font-size: 15.5px; }
+.words .w { font-weight: 600; text-align: right; }
+.words .track { height: 14px; border-radius: 3px; background: var(--wash); overflow: hidden; }
+.words .fill { height: 100%; min-width: 2px; border-radius: 3px; background: var(--good); }
+.words .pct { font-variant-numeric: tabular-nums; font-weight: 700; }
+.words .pct small { margin-left: 6px; font-weight: 500; color: var(--muted); }
 #empty { margin: 8px 0; padding: 26px 20px; border: 1px dashed var(--edge); border-radius: 12px; color: var(--muted); text-align: center; }
 footer { border-top: 1px solid var(--line); padding: 16px 0 28px; color: var(--muted); font-size: 14px; }
-@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .sum { position: static; } .art { display: none; } }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .sum { position: static; } .art { display: none; } .shot { width: 110px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -143,7 +156,7 @@ footer { border-top: 1px solid var(--line); padding: 16px 0 28px; color: var(--m
   </div>
 </main>
 
-<footer><div class="in">실습 페이지에서 '내 실습 결과 공유하기'를 켠 분의 질문, 모델 이름, 모델의 답만 보입니다. API 키와 사진은 모으지 않습니다.</div></footer>
+<footer><div class="in">실습 페이지에서 '내 실습 결과 공유하기'를 켠 분의 질문, 모델 이름, 모델의 답, 모델에 보낸 그림만 보입니다. API 키는 모으지 않습니다.</div></footer>
 
 <script>
 const BOARD = "https://llm-board.feelgom.dev";     // 저장소 주소. 코드는 worker 폴더에 있다.
@@ -175,6 +188,61 @@ function clockTable(list) {
   }
   const order = [...cols].sort((a, b) => (parseInt(b) || -1) - (parseInt(a) || -1));     // 큰 해상도부터, '내 사진'은 맨 뒤
   return { cols: order, rows };
+}
+
+// 이어 쓰기 기록에서 낱말별 횟수를 꺼낸다. cond는 "문장 A × 20번: ...", answer는 "우산을 9번, 집에 3번" 모양이다.
+// 돌려주는 값: { n 물어본 횟수, rows: [[낱말, 횟수], ...] } (그래프로 그릴 수 없으면 null)
+function wordCounts(e) {
+  const n = Number((e.cond.match(/× (\d+)번/) || [])[1]);
+  const rows = e.answer.split(", ").map((part) => part.match(/^(.+) (\d+)번$/)).filter(Boolean).map((m) => [m[1], Number(m[2])]);
+  if (!n || !rows.length) return null;
+  const rest = n - rows.reduce((sum, r) => sum + r[1], 0);
+  if (rest > 0) rows.push(["그 밖", rest]);
+  return { n, rows };
+}
+
+// 기록 한 건을 카드로 만든다. 한 번 만든 카드는 다시 쓴다(그림을 다시 받지 않게).
+const cards = new Map();
+function card(e) {
+  if (cards.has(e.id)) return cards.get(e.id);
+  const li = el("li", "card"), head = el("div", "head");
+  const time = el("time", "", new Date(e.at).toLocaleTimeString("en-GB"));
+  head.append(el("span", "tag", e.task), el("span", "nick", e.nick || "별명 없음"), el("span", "", shortName(e.model)), time);
+  const body = el("div", "body"), txt = el("div", "txt");
+  body.append(txt);
+  li.append(head, body);
+  txt.append(el("p", "cond", e.cond));
+  const words = e.task === "이어 쓰기" ? wordCounts(e) : null;
+  if (words) {
+    const box = el("div", "words");
+    for (const [word, c] of words.rows) {
+      const track = el("div", "track"), fill = el("div", "fill"), pct = el("span", "pct", Math.round((c / words.n) * 100) + "%");
+      fill.style.width = (c / words.n) * 100 + "%";
+      if (word === "그 밖") fill.style.background = "var(--edge)";
+      track.append(fill);
+      pct.append(el("small", "", c + "번"));
+      box.append(el("span", "w", word), track, pct);
+    }
+    txt.append(box);
+  } else {
+    const ans = el("p", "ans", e.answer || "(답 없음)");
+    if (e.truth) ans.append(el("span", "truth", "정답 " + e.truth));
+    txt.append(ans);
+  }
+  if (e.verdict) txt.append(el("span", "badge" + (e.verdict.startsWith("정답") ? " good" : /^(오답|형식 오류)/.test(e.verdict) ? " bad" : ""), e.verdict));
+  if (e.pic) {     // 모델에 보낸 그림: 누르면 크게 열린다
+    const link = el("a", "shot"), img = el("img");
+    link.href = img.src = `${BOARD}/img/${e.id}?t=${e.at}`;
+    link.target = "_blank";
+    link.rel = "noopener";
+    img.alt = "모델에 보낸 그림";
+    img.loading = "lazy";
+    img.onload = () => img.classList.toggle("pixel", img.naturalWidth < 160);     // 낮은 해상도 그림은 점이 보이게 키운다
+    link.append(img);
+    body.append(link);
+  }
+  cards.set(e.id, li);
+  return li;
 }
 
 function draw(freshIds = new Set()) {
@@ -236,20 +304,15 @@ function draw(freshIds = new Set()) {
   const list = shown.filter((e) => !pick || e.task === pick).slice(-80).reverse();
   $("empty").hidden = list.length > 0;
   $("feed").replaceChildren(...list.map((e) => {
-    const li = el("li", "card" + (freshIds.has(e.id) ? " new" : "")), head = el("div", "head");
-    const time = el("time", "", new Date(e.at).toLocaleTimeString("en-GB"));
-    head.append(el("span", "tag", e.task), el("span", "nick", e.nick || "별명 없음"), el("span", "", shortName(e.model)), time);
-    const ans = el("p", "ans", e.answer || "(답 없음)");
-    if (e.truth) ans.append(el("span", "truth", "정답 " + e.truth));
-    li.append(head, el("p", "cond", e.cond), ans);
-    if (e.verdict) li.append(el("span", "badge" + (e.verdict.startsWith("정답") ? " good" : /^(오답|형식 오류)/.test(e.verdict) ? " bad" : ""), e.verdict));
+    const li = card(e);
+    li.classList.toggle("new", freshIds.has(e.id));
     return li;
   }));
 }
 
-// 2.5초마다 새 기록을 받아 온다.
+// 3초마다 새 기록을 받아 온다. 이 탭을 보고 있지 않을 때는 쉰다.
 async function poll() {
-  try {
+  if (!document.hidden) try {
     const { events: fresh } = await (await fetch(`${BOARD}/feed?after=${last}`, { cache: "no-store" })).json();
     const first = last === 0;
     if (fresh.length) {
@@ -263,7 +326,7 @@ async function poll() {
     $("state").textContent = "연결이 끊겼습니다. 다시 시도하는 중";
     $("state").classList.add("off");
   }
-  setTimeout(poll, 2500);
+  setTimeout(poll, 3000);
 }
 
 $("fromNow").onclick = () => { floor = last; store.set(floor); draw(); };
@@ -281,8 +344,11 @@ if (location.hash === "#selftest") {
   ]);
   const got = JSON.stringify([t.cols, [...t.rows].map(([m, r]) => [m, [...r]])]);
   const want = JSON.stringify([["720px", "64px", "내 사진"], [["a/m1", [["720px", [1, 1]], ["64px", [1, 2]]]], ["b/m2", [["내 사진", [1, 1]]]]]]);
-  document.title = got === want ? "자가 점검 통과" : "자가 점검 실패";
+  const w = JSON.stringify(wordCounts({ cond: "문장 A × 10번: 오늘은 비가 와서", answer: "우산을 6번, 집에 2번, 빈 답 1번" }));
+  const wantW = JSON.stringify({ n: 10, rows: [["우산을", 6], ["집에", 2], ["빈 답", 1], ["그 밖", 1]] });
+  document.title = got === want && w === wantW ? "자가 점검 통과" : "자가 점검 실패";
   console.assert(got === want, got);
+  console.assert(w === wantW, w);
 }
 
 draw();

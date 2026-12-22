@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>연수 설문 | AI 실습실</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css">
+<style>
+/* 색과 글꼴은 실습 페이지(index.html)와 같다. 노랑은 꾸밈에만 쓴다. */
+:root { --ink: #16181D; --muted: #5B6470; --line: #E3E5E9; --edge: #8B919B; --wash: #F3F4F6; --good: #0F766E; --bad: #B42318; --hi: #FFDF5E; --paper: #FBFAF6; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: #fff; color: var(--ink);
+  font: 17px/1.6 "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
+}
+.in { max-width: 780px; margin: 0 auto; padding: 0 24px; }
+header.top {
+  background:
+    linear-gradient(rgba(22, 24, 29, .055) 1px, transparent 1px) center top / 24px 24px,
+    linear-gradient(90deg, rgba(22, 24, 29, .055) 1px, transparent 1px) center top / 24px 24px,
+    var(--paper);
+  border-bottom: 1px solid var(--ink);
+}
+.crumb { margin: 0; padding-top: 16px; color: var(--muted); font-size: 14.5px; }
+.crumb a { color: inherit; }
+.crumb span { margin: 0 6px; color: var(--edge); }
+.hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 10px 0 20px; }
+h1 { margin: 0 0 6px; font-size: clamp(34px, 6vw, 48px); font-weight: 800; line-height: 1.1; letter-spacing: -.035em; }
+.mark { background: linear-gradient(transparent 58%, var(--hi) 58%); padding: 0 .06em; }
+.lead { margin: 0; color: var(--muted); }
+.art { width: 190px; flex: none; color: var(--ink); }
+.art .y { fill: var(--hi); }
+
+.note { margin: 22px 0 6px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; font-size: 15.5px; }
+.note b { display: block; margin-bottom: 2px; font-size: 16.5px; }
+fieldset { margin: 0; padding: 26px 0 22px; border: 0; border-bottom: 1px solid var(--line); min-width: 0; }
+legend { display: flex; align-items: flex-start; gap: 12px; padding: 0; font-size: 19px; font-weight: 700; line-height: 1.4; }
+.no {   /* 문항 번호를 적은 노란 네모 */
+  display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-top: -1px; background: var(--hi); border-radius: 8px;
+  font: 700 15px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.opt { margin-left: 8px; color: var(--muted); font-size: 14.5px; font-weight: 500; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0 42px; }
+.opts label { position: relative; cursor: pointer; }
+.opts input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.opts span { display: block; padding: 8px 15px; background: #fff; border: 1px solid var(--edge); border-radius: 999px; font-size: 16px; font-weight: 500; }
+.opts label:hover span { background: var(--wash); }
+.opts input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+.opts input:focus-visible + span { outline: 3px solid var(--hi); outline-offset: 2px; }
+textarea {
+  display: block; width: calc(100% - 42px); margin: 14px 0 0 42px; padding: 10px 12px; min-height: 92px; resize: vertical;
+  font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--edge); border-radius: 10px;
+}
+textarea:focus-visible { outline: 3px solid var(--hi); outline-offset: 1px; }
+.send { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 26px 0 70px; }
+button {
+  font: inherit; font-weight: 700; color: #fff; background: var(--ink); border: 0; border-radius: 10px; padding: 13px 26px; cursor: pointer;
+}
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible { outline: 3px solid var(--hi); outline-offset: 2px; }
+button.plain { padding: 0; background: none; color: var(--muted); font-weight: 500; font-size: 15px; text-decoration: underline; }
+#error { margin: 0; color: var(--bad); font-weight: 600; }
+#done { padding: 44px 0 80px; }
+#done h2 { margin: 0 0 10px; font-size: 30px; letter-spacing: -.02em; }
+#done p { margin: 0 0 10px; }
+#done a { color: var(--ink); font-weight: 600; }
+@media (max-width: 600px) { .art { display: none; } .opts, textarea { margin-left: 0; } textarea { width: 100%; } }
+</style>
+</head>
+<body>
+
+<header class="top"><div class="in">
+  <p class="crumb"><a href="./">AI 실습실</a><span aria-hidden="true">/</span>연수 설문</p>
+  <div class="hero">
+    <div>
+      <h1>연수 <span class="mark">설문</span></h1>
+      <p class="lead">「AI는 어떻게 읽고, 보고, 틀릴까?」를 어떻게 들으셨는지 알려 주세요. 2분이면 됩니다.</p>
+    </div>
+    <!-- 꾸밈 그림: 다섯 칸 가운데 하나를 고르는 설문 줄 -->
+    <svg class="art" viewBox="0 0 190 84" aria-hidden="true">
+      <g fill="#fff" stroke="currentColor" stroke-width="1.5">
+        <circle cx="16" cy="14" r="9"/><circle cx="52" cy="14" r="9"/><circle cx="88" cy="14" r="9"/><circle class="y" cx="124" cy="14" r="9"/><circle cx="160" cy="14" r="9"/>
+        <circle cx="16" cy="42" r="9"/><circle cx="52" cy="42" r="9"/><circle cx="88" cy="42" r="9"/><circle cx="124" cy="42" r="9"/><circle class="y" cx="160" cy="42" r="9"/>
+        <circle cx="16" cy="70" r="9"/><circle cx="52" cy="70" r="9"/><circle class="y" cx="88" cy="70" r="9"/><circle cx="124" cy="70" r="9"/><circle cx="160" cy="70" r="9"/>
+        <path d="m119.5 14 3.4 3.4 6-6.6M155.5 42l3.4 3.4 6-6.6M83.5 70l3.4 3.4 6-6.6" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </svg>
+  </div>
+</div></header>
+
+<main class="in">
+  <form id="form" novalidate>
+    <div class="note">
+      <b>이름을 적지 않는 익명 설문입니다.</b>
+      이름, 소속, 연락처를 받지 않습니다. 답은 다음 강연을 다듬는 데만 씁니다. 설문이 마무리되면 오늘 발표 자료와 수업에 쓴 코드를 메일로 보내 드립니다.
+    </div>
+    <div id="questions"></div>
+    <div class="send">
+      <button type="submit" id="submit">설문 보내기</button>
+      <p id="error" role="alert"></p>
+    </div>
+  </form>
+
+  <section id="done" hidden>
+    <h2>고맙습니다. 답이 잘 들어갔습니다.</h2>
+    <p>설문이 마무리되면 오늘 발표 자료와 수업에 쓴 코드를 메일로 보내 드리겠습니다.</p>
+    <p><a href="./">실습 페이지로 돌아가기</a></p>
+    <p><button type="button" class="plain" id="again">한 번 더 작성하기</button></p>
+  </section>
+</main>
+
+<script>
+"use strict";
+const BOARD = "https://llm-board.feelgom.dev";     // 답을 받는 곳. 코드는 worker 폴더에 있다.
+const DONE = "survey_done";                        // 이 브라우저에서 이미 보냈는지 기억하는 이름
+
+// 문항. kind: one 하나 고르기(점수), pick 하나 고르기(낱말), many 여러 개 고르기, text 자유롭게 쓰기. must: 꼭 답해야 하는 문항.
+const QUESTIONS = [
+  { key: "q1", kind: "one", must: true, title: "오늘 연수는 전반적으로 어떠셨나요?", options: ["매우 아쉬웠다", "아쉬웠다", "보통", "좋았다", "매우 좋았다"] },
+  { key: "q2", kind: "one", must: true, title: "내용의 난이도는 어땠나요?", options: ["너무 쉬웠다", "조금 쉬웠다", "알맞았다", "조금 어려웠다", "너무 어려웠다"] },
+  { key: "q3", kind: "one", must: true, title: "수업에 써 볼 만한 내용이 있었나요?", options: ["전혀 없었다", "별로 없었다", "보통", "조금 있었다", "많이 있었다"] },
+  { key: "q4", kind: "pick", title: "실습 시간은 어땠나요?", options: [["short", "부족했다"], ["ok", "알맞았다"], ["long", "길었다"], ["none", "실습을 하지 못했다"]] },
+  { key: "q5", kind: "many", title: "도움이 된 부분을 모두 골라 주세요.", options: [
+    ["read", "LLM이 글을 읽는 방법"], ["readfail", "글을 읽다가 틀리는 곳"], ["see", "LLM이 사진을 보는 방법"], ["seefail", "사진을 보다가 틀리는 곳"],
+    ["class", "교실에서 쓰는 방법"], ["lab", "직접 해 본 실습"], ["board", "함께 보는 화면"],
+  ] },
+  { key: "t1", kind: "text", title: "가장 기억에 남는 것을 한 가지만 적어 주세요." },
+  { key: "t2", kind: "text", title: "아쉬웠던 점이나 더 다뤘으면 하는 내용이 있다면 적어 주세요." },
+];
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== "") e.textContent = text; return e; };
+const store = {     // localStorage는 막혀 있을 수 있으므로 실패해도 넘어간다
+  get() { try { return localStorage.getItem(DONE); } catch { return null; } },
+  set(v) { try { v ? localStorage.setItem(DONE, "1") : localStorage.removeItem(DONE); } catch { /* 무시 */ } },
+};
+
+// 문항을 화면에 그린다.
+QUESTIONS.forEach((q, i) => {
+  const set = el("fieldset"), legend = el("legend");
+  const title = el("span", "", q.title);
+  if (!q.must) title.append(el("span", "opt", "(선택)"));
+  legend.append(el("span", "no", i + 1), title);
+  set.append(legend);
+  if (q.kind === "text") {
+    const area = el("textarea");
+    area.name = q.key;
+    area.maxLength = 1000;
+    area.setAttribute("aria-label", q.title);
+    set.append(area);
+  } else {
+    const box = el("div", "opts");
+    q.options.forEach((option, j) => {
+      const [value, name] = q.kind === "one" ? [j + 1, option] : option;
+      const label = el("label"), input = el("input");
+      input.type = q.kind === "many" ? "checkbox" : "radio";
+      input.name = q.key;
+      input.value = value;
+      label.append(input, el("span", "", name));
+      box.append(label);
+    });
+    set.append(box);
+  }
+  $("questions").append(set);
+});
+
+// 고른 답을 { q1: 5, q4: "ok", q5: ["read", "lab"], t1: "..." } 모양으로 모은다. 답하지 않은 문항은 넣지 않는다.
+function collect(form) {
+  const data = new FormData(form), answer = {};
+  for (const q of QUESTIONS) {
+    const values = data.getAll(q.key).map((v) => String(v).trim()).filter(Boolean);
+    if (!values.length) continue;
+    answer[q.key] = q.kind === "many" ? values : q.kind === "one" ? Number(values[0]) : values[0];
+  }
+  return answer;
+}
+
+function show(done) {
+  $("form").hidden = done;
+  $("done").hidden = !done;
+}
+
+$("form").onsubmit = async (e) => {
+  e.preventDefault();
+  const answer = collect(e.target);
+  const missing = QUESTIONS.findIndex((q) => q.must && !(q.key in answer));
+  if (missing >= 0) {
+    $("error").textContent = `${missing + 1}번 문항에 답해 주세요.`;
+    document.querySelectorAll("fieldset")[missing].scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  $("submit").disabled = true;
+  $("error").textContent = "";
+  try {
+    const response = await fetch(BOARD + "/survey", { method: "POST", body: JSON.stringify(answer) });
+    if (!response.ok) throw new Error(response.status);
+    store.set(true);
+    show(true);
+    scrollTo(0, 0);
+  } catch {
+    $("error").textContent = "보내지 못했습니다. 잠시 뒤에 다시 눌러 주세요.";
+  }
+  $("submit").disabled = false;
+};
+
+$("again").onclick = () => { $("form").reset(); show(false); };
+show(Boolean(store.get()));
+
+// 자가 점검: 주소 끝에 #selftest 를 붙여 열면 답 모으기를 확인한다.
+if (location.hash === "#selftest") {
+  const form = $("form");
+  form.q1[4].checked = form.q4[1].checked = form.q5[0].checked = form.q5[5].checked = true;
+  form.t1.value = "  시계  ";
+  const got = JSON.stringify(collect(form)), want = JSON.stringify({ q1: 5, q4: "ok", q5: ["read", "lab"], t1: "시계" });
+  form.reset();
+  document.title = got === want ? "자가 점검 통과" : "자가 점검 실패";
+  console.assert(got === want, got);
+}
+</script>
+</body>
+</html>

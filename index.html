@@ -55,7 +55,8 @@ h3 { margin: 0 0 6px; font-size: 15.5px; }
 p { margin: 6px 0; }
 .lead { max-width: 46em; font-size: 17px; }
 .hint, .meta { color: var(--muted); font-size: 14.5px; }
-.hint a { color: var(--ink); font-weight: 600; }
+.hint a, .crumb a { color: var(--ink); font-weight: 600; }
+.crumb a { float: right; }
 .meta { font-variant-numeric: tabular-nums; }
 
 /* ---------- 입력 요소 ---------- */
@@ -113,11 +114,7 @@ summary { cursor: pointer; font-size: 15px; font-weight: 600; }
 .setrow .hint { margin: 2px 0 0; }
 .setrow .row { margin: 0 0 8px; }
 .setrow .row:last-child { margin-bottom: 0; }
-.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; }
-.field { display: flex; align-items: center; gap: 10px; }
-.field label { margin: 0; white-space: nowrap; }
-.field select { flex: 1; min-width: 0; }
-@media (min-width: 900px) { .modelbar { position: sticky; top: 0; z-index: 10; } }   /* 넓은 화면에서는 위에 붙어 따라온다 */
+.modelpick .label { margin: 0 4px 0 0; }   /* 각 실습의 질문 아래에 있는 모델 고르기 */
 
 /* ---------- 탭 (한 덩어리로 붙은 단추, 고른 것만 흰색) ---------- */
 .tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
@@ -196,21 +193,18 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
 @media (min-width: 761px) { .cards.two { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) {
   .topin, main { padding: 0 16px; }
-  .grid2, .split, .setrow, .fields, .hero { grid-template-columns: 1fr; }
+  .grid2, .split, .setrow, .hero { grid-template-columns: 1fr; }
   .hero { padding: 22px 0 20px; }
   .art { width: min(100%, 360px); }
   .tabs button { min-height: 72px; }
   .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .field { display: block; }
-  .field label { display: block; margin-bottom: 4px; }
-  .field select { width: 100%; }
 }
 </style>
 </head>
 <body>
 
 <header class="top"><div class="topin">
-  <p class="crumb">정보 교사 연수<span aria-hidden="true">/</span>AI는 어떻게 읽고, 보고, 틀릴까?</p>
+  <p class="crumb">정보 교사 연수<span aria-hidden="true">/</span>AI는 어떻게 읽고, 보고, 틀릴까? <a href="survey.html">연수 설문 (익명)</a></p>
   <div class="hero">
     <div>
       <h1>AI <span class="mark">실습실</span></h1>
@@ -245,7 +239,7 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
 
 <main>
 
-<!-- ===== 준비: API 키와 모델 ===== -->
+<!-- ===== 준비: API 키와 함께 보기 ===== -->
 <p class="over">준비</p>
 <div class="setup">
   <section class="setrow" aria-labelledby="keyTitle">
@@ -266,13 +260,6 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
       </div>
     </div>
   </section>
-  <section class="setrow modelbar" aria-label="모델 고르기">
-    <label class="setname" for="model"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/><path d="M10 3.5v3M14 3.5v3M10 17.5v3M14 17.5v3M3.5 10h3M3.5 14h3M17.5 10h3M17.5 14h3"/></svg>모델</label>
-    <div class="fields">
-      <select id="model"></select>
-      <div class="field"><label for="model2">비교 모델 (선택)</label><select id="model2"></select></div>
-    </div>
-  </section>
   <section class="setrow" aria-labelledby="shareTitle">
     <div>
       <label class="setname" id="shareTitle" for="nick"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8.5" r="3"/><circle cx="17" cy="9.5" r="2.4"/><path d="M2.8 19c.6-3.2 2.8-5 5.7-5s5.1 1.8 5.7 5M15.2 14.3c2.9-.3 5.2 1.3 5.9 4.2"/></svg>함께 보기</label>
@@ -283,11 +270,10 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
         <input id="nick" class="grow" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="화면에 보일 별명 (비워도 됩니다)">
         <label class="check"><input type="checkbox" id="shareOn" checked> 내 실습 결과 공유하기</label>
       </div>
-      <p class="hint">실습할 때마다 질문, 모델 이름, 모델의 답이 <a href="board.html" target="_blank" rel="noopener">함께 보는 화면</a>에 올라갑니다. API 키와 사진은 보내지 않습니다. 이름이나 개인정보는 적지 마세요.</p>
+      <p class="hint">실습할 때마다 질문, 모델 이름, 모델의 답, 모델에 보낸 그림이 <a href="board.html" target="_blank" rel="noopener">함께 보는 화면</a>에 올라갑니다. API 키는 보내지 않습니다. 직접 올린 사진도 올라가므로 얼굴이나 개인정보가 담긴 사진은 쓰지 마세요. 별명에 실명은 적지 마세요.</p>
     </div>
   </section>
 </div>
-<p class="hint">모델 이름 옆 금액은 글 조각(토큰) 100만 개를 읽을 때 / 쓸 때 드는 값(달러)입니다. 비교 모델을 고르면 두 모델에게 함께 묻고, 답을 나란히 보여 줍니다.</p>
 
 <!-- ===== 실습 탭 ===== -->
 <p class="over">실습 고르기</p>
@@ -304,11 +290,12 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
 <section class="panel"role="tabpanel" id="panel-next" aria-labelledby="tab-next">
   <h2><span class="step" aria-hidden="true">1</span>다음 말 이어 쓰기</h2>
   <p class="lead">AI는 답을 한 조각씩 이어 붙여 만듭니다. 같은 문장을 여러 번 이어 쓰게 하고, 첫 마디가 어떻게 갈리는지 봅니다.</p>
-  <p class="hint">AI 속의 확률을 직접 들여다보는 것은 아닙니다. 여러 번 물어서 어림하는 실험입니다. 풀이를 길게 쓰는 모델은 빈 답이 나올 수 있으니 이 탭에서는 claude-haiku-5-5를 권합니다.</p>
+  <p class="hint">AI 속의 확률을 직접 들여다보는 것은 아닙니다. 여러 번 물어서 어림하는 실험입니다.</p>
   <div class="grid2">
     <div><label for="nextA">문장 A</label><textarea id="nextA" rows="2">오늘은 비가 와서</textarea></div>
     <div><label for="nextB">문장 B</label><textarea id="nextB" rows="2">오늘은 비가 와서 운동장이 젖었다. 체육 수업은</textarea></div>
   </div>
+  <div class="row modelpick" role="group" aria-label="모델 고르기"></div>
   <div class="row">
     <label for="nextN">반복 횟수</label>
     <select id="nextN"><option>10</option><option selected>20</option><option>30</option></select>
@@ -328,6 +315,7 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
   <div class="row" id="groundPresets" role="group" aria-labelledby="groundPresetLabel"></div>
   <label for="groundQ">질문 (직접 고쳐도 됩니다)</label>
   <textarea id="groundQ" rows="2"></textarea>
+  <div class="row modelpick" role="group" aria-label="모델 고르기"></div>
   <div class="row">
     <button type="button" class="primary" id="groundRun">이 질문으로 실행</button>
     <button type="button" id="groundPair">기본 vs 검증형 나란히 실행</button>
@@ -364,6 +352,7 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
       <p class="hint">낮은 해상도는 화면에는 크게 보여 주지만, 모델에는 그 크기 그대로 보냅니다. 숫자가 없는 시계에는 거꾸로와 회전이 적용되지 않습니다.</p>
       <p class="label">모델에게 보내는 질문</p>
       <p class="prompt" id="clockPrompt"></p>
+      <div class="row modelpick" role="group" aria-label="모델 고르기"></div>
       <div class="row">
         <button type="button" class="primary" id="clockRun">모델에게 묻기</button>
         <button type="button" id="clockCompare">해상도만 바꿔 비교</button>
@@ -405,6 +394,7 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
       <div class="row" id="countPresets" role="group" aria-labelledby="countPresetLabel"></div>
       <p class="label">모델에게 보내는 질문</p>
       <p class="prompt" id="countPrompt"></p>
+      <div class="row modelpick" role="group" aria-label="모델 고르기"></div>
       <div class="row"><button type="button" class="primary" id="countRun">모델에게 묻기</button></div>
     </div>
   </div>
@@ -438,6 +428,7 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
       <p class="hint">결과 그림에서 분홍 실선이 모델이 답한 상자, 남색 점선이 정답 상자입니다. 겹침 점수(IoU)는 두 상자가 겹친 넓이를 합친 넓이로 나눈 값이고, 1에 가까울수록 잘 맞은 것입니다.</p>
       <p class="label">모델에게 보내는 질문</p>
       <p class="prompt" id="detPrompt"></p>
+      <div class="row modelpick" role="group" aria-label="모델 고르기"></div>
       <div class="row"><button type="button" class="primary" id="detRun">모델에게 묻기</button></div>
     </div>
   </div>
@@ -476,6 +467,7 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
       <div class="photo" id="freeViewB"></div>
     </div>
   </div>
+  <div class="row modelpick" role="group" aria-label="모델 고르기"></div>
   <div class="row">
     <button type="button" class="primary" id="freeRun">A와 B 동시에 실행</button>
     <button type="button" id="freeCopy">A를 B로 복사</button>
@@ -503,13 +495,13 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
   <summary>이 페이지는 이렇게 만들었습니다</summary>
   <ul>
     <li>파일 하나(<code>index.html</code>)에 HTML, CSS, 자바스크립트가 모두 들어 있습니다. 설치나 빌드 없이 GitHub Pages 같은 정적 호스팅에 올리면 바로 동작합니다.</li>
-    <li>모델 호출은 브라우저의 <code>fetch</code>로 OpenGateway(OpenAI 호환 API)에 직접 보냅니다. 중간 서버가 없습니다.</li>
+    <li>모델 호출은 브라우저의 <code>fetch</code>로 OpenGateway(OpenAI 호환 API)에 직접 보냅니다. 중간 서버가 없습니다. 함께 보기를 켰을 때만 결과를 따로 모으는 곳(<code>worker</code> 폴더)으로 한 번 더 보냅니다.</li>
     <li>API 키는 소스에 들어 있지 않습니다. 사용자가 입력한 키만 쓰고, 기억하기를 켰을 때만 이 브라우저에 저장합니다.</li>
     <li>브라우저에서 "페이지 소스 보기"를 누르면 전체 코드를 읽을 수 있습니다. 주석은 모두 한국어입니다.</li>
   </ul>
   <p class="label">학생용으로 바꿔 쓰는 법</p>
   <ol>
-    <li>소스의 <code>MODEL_GROUPS</code>에 적힌 모델만 부를 수 있습니다. 지금은 값이 싼 모델만 넣어 두었고, 다른 모델을 열어 주려면 여기에 추가합니다.</li>
+    <li>소스의 <code>MODELS</code>에 적힌 모델만 부를 수 있습니다. 지금은 값이 싼 모델 두 가지만 넣어 두었고, 다른 모델을 열어 주려면 여기에 추가합니다.</li>
     <li>쓰지 않을 실습은 탭 버튼과 같은 이름의 <code>section</code>을 지웁니다.</li>
     <li>질문 문장(<code>CLOCK_Q</code>, <code>NOTICE</code>, <code>GROUND_QS</code> 등)을 수업 주제에 맞게 고치고, 사용량 한도를 건 키를 나눠 줍니다.</li>
   </ol>
@@ -530,21 +522,13 @@ const DEFAULT_MODEL = "anthropic/claude-haiku-5-5";
 const DEFAULT_CAP = 4000;                          // 출력 토큰 상한. 추론형 모델은 이 값이 작으면 빈 답을 준다.
 const NO_KEY = "API 키를 먼저 입력해 주세요. (페이지 맨 위)";
 
-// 모델 목록. chat: Chat Completions를 지원하는가(아니면 Responses로 호출), inP/outP: 100만 토큰당 입력/출력 가격(달러).
+// 모델 표. name: 화면에 보이는 이름, chat: Chat Completions를 지원하는가(아니면 Responses로 호출), inP/outP: 100만 토큰당 입력/출력 가격(달러).
 // 페이지를 열 때 /v1/models 응답으로 chat과 가격을 새로 채운다. 실패하면 이 표를 그대로 쓴다.
-// 이 표에 없는 모델은 이 페이지에서 부를 수 없다. 값이 싼 모델만 넣어 두었다.
-// quick: 풀이(추론)를 끄는 옵션 reasoning_effort: "none"을 받는 모델. 짧은 답만 필요한 '이어 쓰기'에서 쓴다.
-const MODEL_GROUPS = [
-  ["싼 모델 (실습 권장)", [
-    { id: "anthropic/claude-haiku-5-5", chat: true, inP: 0.1, outP: 0.5 },
-    { id: "openai/gpt-6-luna", chat: true, inP: 0.1, outP: 0.5 },
-    { id: "qwen/qwen4-35b-a3b", chat: true, inP: 0.06, outP: 0.36, quick: true, note: "가장 싼 모델" },
-  ]],
-  ["예전 모델 (비교용)", [
-    { id: "anthropic/claude-haiku-4-5", chat: true, inP: 1, outP: 5, note: "2025년 10월" },
-  ]],
-];
-const MODELS = Object.fromEntries(MODEL_GROUPS.flatMap(([, list]) => list).map((m) => [m.id, m]));
+// 이 표에 없는 모델은 이 페이지에서 부를 수 없다. 값이 싼 모델 두 가지만 넣어 두었다.
+const MODELS = {
+  "anthropic/claude-haiku-5-5": { name: "Claude Haiku 5.5", chat: true, inP: 0.1, outP: 0.5 },
+  "openai/gpt-6-luna": { name: "GPT-6 Luna", chat: true, inP: 0.1, outP: 0.5 },
+};
 
 // 실습 1: 이어 쓰기
 const NEXT_PROMPT = "다음 문장 바로 뒤에 올 말을 이어서 써 주세요. 이어지는 부분만 출력합니다.\n\n";
@@ -678,31 +662,26 @@ $("#keyCheck").onclick = () => guard($("#keyCheck"), async () => {
 /* ============================================================
    4. 모델 목록
    ============================================================ */
-// 지금 고른 모델들. 비교 모델을 골랐으면 두 개가 된다.
-function pickedModels() {
-  const a = $("#model").value, b = $("#model2").value;
-  return b && b !== a ? [a, b] : [a];
+let model = DEFAULT_MODEL;     // 지금 고른 모델. 어느 실습에서 바꿔도 모든 실습에 함께 적용된다.
+
+// 모델을 고르고, 각 실습의 질문 아래에 있는 단추에 표시한다. 이 키로 쓸 수 없는 모델은 누를 수 없게 한다.
+function setModel(id) {
+  if (MODELS[id].missing) id = Object.keys(MODELS).find((other) => !MODELS[other].missing) || id;
+  model = id;
+  for (const b of document.querySelectorAll(".modelpick button")) {
+    b.setAttribute("aria-pressed", b.dataset.model === model);
+    b.disabled = Boolean(MODELS[b.dataset.model].missing);
+  }
 }
 
-// 두 선택 상자를 모델 표대로 채운다.
-function fillModelSelects() {
-  for (const [select, firstOption] of [[$("#model"), null], [$("#model2"), "없음 (한 모델만 실행)"]]) {
-    const keep = select.options.length ? select.value : (firstOption ? "" : DEFAULT_MODEL);
-    select.replaceChildren();
-    if (firstOption) select.append(new Option(firstOption, ""));
-    for (const [groupName, list] of MODEL_GROUPS) {
-      const group = el("optgroup");
-      group.label = groupName;
-      for (const m of list) {
-        const extra = (m.note ? ` · ${m.note}` : "") + (m.missing ? " · 이 키로는 사용 불가" : "");
-        const option = new Option(`${shortName(m.id)} · $${m.inP} / $${m.outP}${extra}`, m.id);
-        option.disabled = Boolean(m.missing);
-        group.append(option);
-      }
-      select.append(group);
-    }
-    select.value = keep;
-    if (select.selectedOptions[0]?.disabled) select.value = firstOption ? "" : DEFAULT_MODEL;
+for (const box of document.querySelectorAll(".modelpick")) {
+  box.append(el("span", "label", "모델"));
+  for (const [id, m] of Object.entries(MODELS)) {
+    const b = el("button", "chip", m.name);
+    b.type = "button";
+    b.dataset.model = id;
+    b.onclick = () => setModel(id);
+    box.append(b);
   }
 }
 
@@ -713,15 +692,15 @@ async function loadModels() {
     const headers = apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
     const list = await (await fetch(BASE + "/models", { headers })).json();
     const catalog = Object.fromEntries(list.data.map((m) => [m.id, m]));
-    for (const m of Object.values(MODELS)) {
-      const c = catalog[m.id];
+    for (const [id, m] of Object.entries(MODELS)) {
+      const c = catalog[id];
       m.missing = !c;
       if (!c) continue;
       m.chat = c.endpoints.includes("chat_completions");
       m.inP = Number((c.pricing.prompt * 1e6).toFixed(4));       // 토큰당 가격을 100만 토큰당 가격으로
       m.outP = Number((c.pricing.completion * 1e6).toFixed(4));
     }
-    fillModelSelects();
+    setModel(model);
   } catch { /* 목록을 못 받으면 기본 표를 쓴다 */ }
 }
 
@@ -787,7 +766,7 @@ function buildRequest(model, prompt, image, cap, quick) {
     const parts = [{ type: "text", text: prompt }];
     if (image) parts.push({ type: "image_url", image_url: { url: image } });
     const body = { model, max_completion_tokens: cap, messages: [{ role: "user", content: parts }] };
-    if (quick && MODELS[model].quick) body.reasoning_effort = "none";     // 풀이를 쓰느라 답이 비는 것을 막는다
+    if (quick) body.reasoning_effort = "none";     // 풀이(추론)를 끈다. 켜 두면 짧은 상한 안에서 풀이만 쓰다가 빈 답이 온다
     return ["/chat/completions", body];
   }
   const parts = [{ type: "input_text", text: prompt }];
@@ -1036,7 +1015,8 @@ function bindPhoto(inputSelector, viewSelector) {
     canvas: null,
     set(canvas) {
       this.canvas = canvas;
-      $(viewSelector).replaceChildren(...(canvas ? [paste(canvas, canvas.width, canvas.height)] : []));
+      $(viewSelector).replaceChildren(...(canvas ? [paste(canvas, canvas.width, canvas.height),
+        el("p", "hint", "'내 실습 결과 공유하기'가 켜져 있으면 이 사진도 함께 보는 화면에 올라갑니다.")] : []));
     },
   };
   $(inputSelector).onchange = async (e) => {
@@ -1184,18 +1164,33 @@ function newEntry(task, cond, model, truth = "") {
   return { time: nowTime(), task, cond, model, truth, answer: "", verdict: "", sec: 0, tin: 0, tout: 0, cost: 0, calls: 1 };
 }
 
-function addLog(entry) {
+// more: 함께 보는 화면에만 보내는 것 { image 모델에 보낸 그림(data URL 또는 canvas), answer 기록표보다 자세한 답 }
+function addLog(entry, more = {}) {
   log.push(entry);
   renderLog();
-  share(entry);
+  share(entry, more);
 }
 
-// 기록 한 건을 함께 보는 화면으로 보낸다. 글자만 보내고 API 키와 사진은 보내지 않는다. 실패해도 실습은 그대로 된다.
-function share(entry) {
+// 함께 보는 화면에 보낼 그림을 만든다. 긴 변이 480px을 넘으면 줄여서 JPEG로 바꾸고, 작은 그림(64px 시계 등)은 그대로 보낸다.
+async function boardImage(src) {
+  if (typeof src === "string") {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    if (Math.max(img.width, img.height) <= 480) return src;
+    src = img;
+  }
+  const k = Math.min(1, 480 / Math.max(src.width, src.height));
+  return shrink(src, Math.round(src.width * k), Math.round(src.height * k)).toDataURL("image/jpeg", 0.75);
+}
+
+// 기록 한 건을 함께 보는 화면으로 보낸다. API 키는 보내지 않는다. 실패해도 실습은 그대로 된다.
+async function share(entry, more) {
   if (!$("#shareOn").checked || entry.verdict === "오류") return;
   const { task, cond, model, truth, answer, verdict, sec, cost, calls } = entry;
-  const body = JSON.stringify({ nick: $("#nick").value.trim(), task, cond, model, truth, answer, verdict, sec, cost, calls });
-  fetch(BOARD + "/log", { method: "POST", keepalive: true, body }).catch(() => {});
+  const img = more.image ? await boardImage(more.image).catch(() => null) : null;
+  const body = JSON.stringify({ nick: $("#nick").value.trim(), task, cond, model, truth, answer: more.answer || answer, verdict, sec, cost, calls, img });
+  fetch(BOARD + "/log", { method: "POST", body }).catch(() => {});
 }
 
 // 기록표를 새로 그린다. 가장 최근 기록이 맨 위에 온다.
@@ -1237,16 +1232,15 @@ $("#logClear").onclick = () => {
   }
 };
 
-// 조건(job) 여러 개를 고른 모델 모두에게 동시에 보내고, 결과 카드를 나란히 그린다.
+// 조건(job) 여러 개를 고른 모델에게 동시에 보내고, 결과 카드를 나란히 그린다.
 // job = { task 실습 이름, cond 조건 요약, prompt 질문, image 그림(data URL), cap 출력 상한, truth 정답,
 //         grade(text) 채점 함수, extra(card, entry, 채점 결과) 카드에 덧붙일 것, title, show, code, noThumb }
 function runJobs(button, box, jobs) {
   return guard(button, async () => {
     if (!apiKey) return showError(box, NO_KEY);
-    const models = pickedModels();
-    const grid = el("div", jobs.length * models.length > 1 ? "cards two" : "cards");
+    const grid = el("div", jobs.length > 1 ? "cards two" : "cards");
     box.replaceChildren(grid);
-    await Promise.all(jobs.flatMap((job) => models.map((model) => runOne(grid, job, model))));
+    await Promise.all(jobs.map((job) => runOne(grid, job, model)));
   });
 }
 
@@ -1281,7 +1275,7 @@ async function runOne(grid, job, model) {
     answer.textContent = e.message;
     Object.assign(entry, { answer: e.message, verdict: "오류" });
   }
-  addLog(entry);
+  addLog(entry, { image: card.querySelector("canvas.boxview") || job.image });     // 상자를 그린 그림이 있으면 그것을 보낸다
 }
 
 
@@ -1311,11 +1305,11 @@ function drawBars(box, counts, total, tone) {
 }
 
 function updateNextNote() {
-  const n = Number($("#nextN").value), models = pickedModels().length;
+  const n = Number($("#nextN").value);
   $("#nextRun").textContent = `각 ${n}번 이어 쓰기`;
-  $("#nextNote").textContent = `문장 2개 × ${n}번 × 모델 ${models}개 = 호출 ${2 * n * models}회`;
+  $("#nextNote").textContent = `문장 2개 × ${n}번 = 호출 ${2 * n}회`;
 }
-for (const id of ["#nextN", "#model", "#model2"]) $(id).addEventListener("change", updateNextNote);
+$("#nextN").addEventListener("change", updateNextNote);
 
 $("#nextRun").onclick = () => guard($("#nextRun"), async () => {
   const box = $("#nextOut"), n = Number($("#nextN").value);
@@ -1323,22 +1317,20 @@ $("#nextRun").onclick = () => guard($("#nextRun"), async () => {
   const grid = el("div", "cards two");
   box.replaceChildren(grid);
 
-  // (모델, 문장) 조합마다 카드 하나를 만든다.
+  // 문장마다 카드 하나를 만든다.
   const groups = [];
-  for (const model of pickedModels()) {
-    for (const [name, selector] of [["A", "#nextA"], ["B", "#nextB"]]) {
-      const sentence = $(selector).value.trim();
-      if (!sentence) continue;
-      const g = {
-        model, name, sentence, counts: new Map(), done: 0, errors: 0, entry: newEntry("이어 쓰기", `문장 ${name} × ${n}번: ${sentence}`, model),
-        bars: el("div"), note: el("p", "meta", `0 / ${n} 완료`), problem: el("p", "error"), raw: el("ol"),
-      };
-      const card = el("article", "result"), fold = el("details");
-      fold.append(el("summary", "", "원문 답 보기"), g.raw);
-      card.append(el("h3", "", `문장 ${name} · ${shortName(model)}`), el("p", "quote", sentence), g.bars, g.note, g.problem, fold);
-      grid.append(card);
-      groups.push(g);
-    }
+  for (const [name, selector] of [["A", "#nextA"], ["B", "#nextB"]]) {
+    const sentence = $(selector).value.trim();
+    if (!sentence) continue;
+    const g = {
+      model, name, sentence, counts: new Map(), done: 0, errors: 0, entry: newEntry("이어 쓰기", `문장 ${name} × ${n}번: ${sentence}`, model),
+      bars: el("div"), note: el("p", "meta", `0 / ${n} 완료`), problem: el("p", "error"), raw: el("ol"),
+    };
+    const card = el("article", "result"), fold = el("details");
+    fold.append(el("summary", "", "원문 답 보기"), g.raw);
+    card.append(el("h3", "", `문장 ${name} · ${shortName(model)}`), el("p", "quote", sentence), g.bars, g.note, g.problem, fold);
+    grid.append(card);
+    groups.push(g);
   }
 
   // 호출 한 번: 답을 받아 첫 어절을 세고 그래프를 다시 그린다.
@@ -1369,11 +1361,11 @@ $("#nextRun").onclick = () => guard($("#nextRun"), async () => {
   const start = performance.now();
   await pool(tasks, 5);
 
-  // 기록표에는 (모델, 문장)마다 한 줄로 합쳐서 적는다.
+  // 기록표에는 문장마다 한 줄로 합쳐서 적는다. 함께 보는 화면에는 막대그래프를 그릴 수 있게 8위까지 보낸다.
   for (const g of groups) {
-    const top = [...g.counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([word, c]) => `${word} ${c}번`).join(", ");
-    Object.assign(g.entry, { answer: top, verdict: g.errors ? `오류 ${g.errors}건` : "", sec: (performance.now() - start) / 1000, calls: g.done });
-    addLog(g.entry);
+    const top = (k) => [...g.counts].sort((a, b) => b[1] - a[1]).slice(0, k).map(([word, c]) => `${word} ${c}번`).join(", ");
+    Object.assign(g.entry, { answer: top(3), verdict: g.errors ? `오류 ${g.errors}건` : "", sec: (performance.now() - start) / 1000, calls: g.done });
+    addLog(g.entry, { answer: top(8) });
   }
 });
 
@@ -1784,8 +1776,8 @@ tabs.forEach((tab, i) => {
    11. 시작
    ============================================================ */
 selfTest();
-fillModelSelects();
-loadModels().then(updateNextNote);
+setModel(DEFAULT_MODEL);
+loadModels();
 updateNextNote();
 updateClock();
 newCountScene();
