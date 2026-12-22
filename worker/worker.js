@@ -1,6 +1,6 @@
 // 실습 페이지(index.html)가 보낸 기록을 모아 두었다가 함께 보는 화면(board.html)에 돌려준다.
 // 받는 것은 질문, 모델의 답, 모델에 보낸 그림(줄인 것)이다. API 키는 실습 페이지가 보내지 않는다.
-// 익명 설문(survey.html)의 답도 여기서 받는다.
+// 익명 설문(survey.html)의 답과, 자료를 받을 메일 주소도 여기서 받는다. 둘은 서로 다른 표에 따로 적는다.
 const ORIGIN = "https://llm-lab.feelgom.dev";
 const CAPS = { nick: 12, task: 20, cond: 300, model: 60, truth: 40, answer: 600, verdict: 80 };   // 칸마다 받는 글자 수 상한
 const IMG = /^data:(image\/(?:png|jpeg));base64,([A-Za-z0-9+/=]+)$/;      // 그림은 PNG, JPEG만 받는다
@@ -74,6 +74,19 @@ export default {
       const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM survey WHERE at > ?").bind(now - 60000).first();
       if (n >= 120) return json({ error: "busy" }, 429);
       await env.DB.prepare("INSERT INTO survey (at, data) VALUES (?, ?)").bind(now, JSON.stringify(clean)).run();
+      return json({ ok: true });
+    }
+
+    // 자료를 받을 메일 주소 한 건 받기. 설문 답과 이어 볼 수 없게 주소만 적는다(시각도, 들어온 순서도 남기지 않는다).
+    if (request.method === "POST" && url.pathname === "/mail") {
+      const [body, refused] = await readPost(request, 400);
+      if (refused) return refused;
+      const email = String(body?.email ?? "").trim().toLowerCase();
+      if (email.length > 254 || !/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: "email" }, 400);
+      // ponytail: 시각을 남기지 않으므로 분당 제한 대신 전체 500건까지만 받는다. 큰 행사에 쓰려면 다른 제한으로 바꾼다.
+      const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM mail").first();
+      if (n >= 500) return json({ error: "busy" }, 429);
+      await env.DB.prepare("INSERT OR IGNORE INTO mail (email) VALUES (?)").bind(email).run();
       return json({ ok: true });
     }
 
