@@ -347,13 +347,14 @@ code { padding: 1px 5px; background: var(--wash); border-radius: 4px; font: .9em
         <label for="clockRot">숫자판 회전</label>
         <select id="clockRot"><option value="0">0도</option><option value="90">90도</option><option value="180">180도</option><option value="270">270도</option></select>
       </div>
-      <p class="hint">낮은 해상도는 화면에는 크게 보여 주지만, 모델에는 그 크기 그대로 보냅니다. 숫자가 없는 시계에는 거꾸로와 회전이 적용되지 않습니다.</p>
+      <p class="hint">낮은 해상도는 화면에는 크게 보여 주지만, 모델에는 그 크기 그대로 보냅니다. <b>그대로와 키운 것 비교</b>는 같은 작은 그림을 720 px로 키워서 한 번 더 보냅니다. 키워도 새 정보는 생기지 않고, 모델이 나눠 보는 조각 수(입력 토큰)만 달라집니다. 숫자가 없는 시계에는 거꾸로와 회전이 적용되지 않습니다.</p>
       <p class="label">모델에게 보내는 질문</p>
       <p class="prompt" id="clockPrompt"></p>
       <div class="row modelpick" role="group" aria-label="모델 고르기"></div>
       <div class="row">
         <button type="button" class="primary" id="clockRun">모델에게 묻기</button>
         <button type="button" id="clockCompare">해상도만 바꿔 비교</button>
+        <button type="button" id="clockEnlarge">그대로와 키운 것 비교</button>
       </div>
     </div>
   </div>
@@ -904,12 +905,27 @@ function matchBoxes(gt, pred, thr) {
 }
 
 // 아래 세 함수는 채점 결과를 { ok 정답 여부, pred 모델 답 요약, verdict 판정 문구 } 모양으로 돌려준다.
+// 두 시각의 차이(분). 12시간을 한 바퀴로 보고 가까운 쪽을 잰다.
+function minutesApart(a, b) {
+  const diff = Math.abs((a[0] % 12) * 60 + a[1] - ((b[0] % 12) * 60 + b[1]));
+  return Math.min(diff, 720 - diff);
+}
+
+// 시침과 분침을 바꿔 읽으면 나오는 시각 [시, 분]. 분침이 가리키는 곳을 시로, 시침이 가리키는 곳을 분으로 읽는다.
+function swappedTime(h, m) {
+  return [Math.floor(m / 5), Math.round((h % 12) * 5 + m / 12) % 60];
+}
+
 function gradeClock(text, h, m) {
   const p = parseTime(text);
   if (!p) return { ok: false, pred: "(시각 없음)", verdict: "오답 (답에서 시각을 찾지 못함)" };
-  let diff = Math.abs(p[0] * 60 + p[1] - ((h % 12) * 60 + m));
-  diff = Math.min(diff, 720 - diff);                       // 12시간을 한 바퀴로 보고 가까운 쪽 차이를 잰다
-  return { ok: diff === 0, pred: `${p[0] || 12}:${pad2(p[1])}`, verdict: diff === 0 ? "정답" : `오답 (${diff}분 차이)` };
+  const diff = minutesApart(p, [h, m]), pred = `${p[0] || 12}:${pad2(p[1])}`;
+  if (diff === 0) return { ok: true, pred, verdict: "정답" };
+  // 틀렸을 때는 바늘을 바꿔 읽은 시각과 견준다. 두 바늘이 겹쳐 바꿔 읽어도 거의 같은 시각이면 알리지 않는다.
+  const swap = swappedTime(h, m), swapText = `${swap[0] || 12}:${pad2(swap[1])}`;
+  let hint = "";
+  if (minutesApart(swap, [h, m]) > 10) hint = minutesApart(p, swap) <= 5 ? ` · 바늘을 바꿔 읽은 듯 (${swapText})` : ` · 바늘을 바꿔 읽으면 ${swapText}`;
+  return { ok: false, pred, verdict: `오답 (${diff}분 차이)${hint}` };
 }
 
 function gradeCount(text, n) {
@@ -977,6 +993,9 @@ function selfTest() {
 
   check("시계 채점 1", gradeClock("답: 11:58", 12, 2), { ok: false, pred: "11:58", verdict: "오답 (4분 차이)" });
   check("시계 채점 2", gradeClock("답: 7:23", 7, 23), { ok: true, pred: "7:23", verdict: "정답" });
+  check("바늘 바꿔 읽기 1", swappedTime(1, 52), [10, 9]);
+  check("바늘 바꿔 읽기 2", gradeClock("답: 10:10", 1, 52), { ok: false, pred: "10:10", verdict: "오답 (222분 차이) · 바늘을 바꿔 읽은 듯 (10:09)" });
+  check("바늘 바꿔 읽기 3", gradeClock("답: 8:20", 7, 23), { ok: false, pred: "8:20", verdict: "오답 (57분 차이) · 바늘을 바꿔 읽으면 4:37" });
   check("개수 채점", gradeCount("답: 13", 10), { ok: false, pred: "13", verdict: "오답 (오차 +3)" });
   check("첫 어절", ["\uFFA0김치찌개로 정했다", "오늘은 비가 와서 우산을 챙겼다.", "**김치찌개**였는데", "…"].map((t) => firstWord(t, "오늘은 비가 와서")),
     ["김치찌개로", "우산을", "김치찌개", "빈 답"]);
@@ -1507,15 +1526,16 @@ $("#clockRandom").onclick = () => {
 };
 
 // 시계 조건 하나를 모델에 보낼 일감(job)으로 만든다.
-function clockJob(s, size) {
-  const truth = `${s.h}:${pad2(s.m)}`;
-  const tags = [truth, { arabic: "아라비아 숫자", roman: "로마 숫자", none: "숫자 없음" }[s.numerals], `${size}px`];
+// up이 참이면 작은 그림을 720px로 키워서 보낸다. 그림에 담긴 정보는 그대로이고 모델이 나눠 보는 조각 수만 늘어난다.
+function clockJob(s, size, up) {
+  const truth = `${s.h}:${pad2(s.m)}`, canvas = makeClock(s, size);
+  const tags = [truth, { arabic: "아라비아 숫자", roman: "로마 숫자", none: "숫자 없음" }[s.numerals], up ? `${size}px 키움` : `${size}px`];
   if (s.second !== null) tags.push("초침");
   if (s.mirror) tags.push("거꾸로");
   if (s.rot) tags.push(`회전 ${s.rot}도`);
   return {
-    task: "시계 읽기", cond: tags.join(" · "), title: `${size}px`, truth,
-    prompt: clockPrompt(s), image: makeClock(s, size).toDataURL("image/png"), grade: (text) => gradeClock(text, s.h, s.m),
+    task: "시계 읽기", cond: tags.join(" · "), title: up ? `${size}px를 720px로 키움` : `${size}px`, truth,
+    prompt: clockPrompt(s), image: (up ? shrink(canvas, 720, 720) : canvas).toDataURL("image/png"), grade: (text) => gradeClock(text, s.h, s.m),
   };
 }
 
@@ -1525,6 +1545,12 @@ $("#clockRun").onclick = () => runJobs($("#clockRun"), $("#clockOut"), [clockJob
 $("#clockCompare").onclick = () => {
   const s = clockState(), size = Number($("#clockSize").value);
   runJobs($("#clockCompare"), $("#clockOut"), [clockJob(s, 720), clockJob(s, size === 720 ? 64 : size)]);
+};
+
+// 같은 작은 그림을 그대로 한 번, 720px로 키워서 한 번 보낸다. (720px를 골라 둔 경우에는 64px로)
+$("#clockEnlarge").onclick = () => {
+  const s = clockState(), size = Number($("#clockSize").value) === 720 ? 64 : Number($("#clockSize").value);
+  runJobs($("#clockEnlarge"), $("#clockOut"), [clockJob(s, size), clockJob(s, size, true)]);
 };
 
 const clockPhoto = bindPhoto("#clockPhoto", "#clockPhotoView");

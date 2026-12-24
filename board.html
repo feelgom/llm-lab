@@ -179,14 +179,14 @@ function clockTable(list) {
   const rows = new Map(), cols = new Set();
   for (const e of list) {
     if (e.task !== "시계 읽기" || !/^(정답|오답)/.test(e.verdict)) continue;
-    const px = (e.cond.match(/(\d+)px/) || [])[1];
-    const col = px ? px + "px" : "내 사진";
+    const px = e.cond.match(/(\d+)px( 키움)?/);          // "64px 키움"은 작은 그림을 720px로 키워서 보낸 것
+    const col = px ? px[0] : "내 사진";
     cols.add(col);
     const row = rows.get(e.model) || rows.set(e.model, new Map()).get(e.model);
     const cell = row.get(col) || row.set(col, [0, 0]).get(col);
     cell[0] += e.verdict.startsWith("정답"); cell[1]++;
   }
-  const order = [...cols].sort((a, b) => (parseInt(b) || -1) - (parseInt(a) || -1));     // 큰 해상도부터, '내 사진'은 맨 뒤
+  const order = [...cols].sort((a, b) => (parseInt(b) || -1) - (parseInt(a) || -1) || a.length - b.length);     // 큰 해상도부터, 같은 크기면 '키움'이 뒤, '내 사진'은 맨 뒤
   return { cols: order, rows };
 }
 
@@ -341,9 +341,10 @@ if (location.hash === "#selftest") {
     { task: "시계 읽기", cond: "내 사진", model: "b/m2", verdict: "정답" },
     { task: "시계 읽기", cond: "보통 · 64px", model: "a/m1", verdict: "오류" },
     { task: "개수 세기", cond: "x 64px", model: "a/m1", verdict: "정답" },
+    { task: "시계 읽기", cond: "보통 · 64px 키움", model: "a/m1", verdict: "오답 (3분 차이) · 바늘을 바꿔 읽으면 4:37" },
   ]);
   const got = JSON.stringify([t.cols, [...t.rows].map(([m, r]) => [m, [...r]])]);
-  const want = JSON.stringify([["720px", "64px", "내 사진"], [["a/m1", [["720px", [1, 1]], ["64px", [1, 2]]]], ["b/m2", [["내 사진", [1, 1]]]]]]);
+  const want = JSON.stringify([["720px", "64px", "64px 키움", "내 사진"], [["a/m1", [["720px", [1, 1]], ["64px", [1, 2]], ["64px 키움", [0, 1]]]], ["b/m2", [["내 사진", [1, 1]]]]]]);
   const w = JSON.stringify(wordCounts({ cond: "문장 A × 10번: 오늘은 비가 와서", answer: "우산을 6번, 집에 2번, 빈 답 1번" }));
   const wantW = JSON.stringify({ n: 10, rows: [["우산을", 6], ["집에", 2], ["빈 답", 1], ["그 밖", 1]] });
   const w2 = wordCounts({ cond: "20번 이어 쓰기: 3번 버스를 타고", answer: "학교에 20번" });
